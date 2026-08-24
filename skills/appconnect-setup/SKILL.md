@@ -67,8 +67,37 @@ of (or discarding) someone else's work.
 
 ## Step 3: Scaffold from the template
 
-Confirm the CLI/template flow is still current against `docs/developers/getting-started.md`
-in the App Connect repo before running commands — CLIs change over time. As of that doc:
+**Preflight network check — do this first, before running `npx`.** `@app-connect/cli
+init` downloads its template from GitHub (`github.com/.../archive/*.tar.gz`, which
+redirects to `codeload.github.com`), not from npm. Sandboxed environments (including
+Claude's Cowork sandbox) often allowlist `registry.npmjs.org` but block
+`codeload.github.com`, `raw.githubusercontent.com`, and `api.github.com` — and that
+failure otherwise only surfaces after `npx` has already resolved, installed, and started
+the CLI, which burns real time and tokens before failing. Check reachability cheaply
+first:
+
+```bash
+curl -sI --max-time 5 https://codeload.github.com -o /dev/null -w '%{http_code}\n'
+```
+
+- Any HTTP status code (even a 4xx) means the host is reachable — proceed with the
+  scaffold command below.
+- A curl error (timeout, connection refused, DNS failure, exit code non-zero with no
+  status line) means the archive download will fail the same way. Don't retry, and don't
+  try to route around it (mirrors, raw IPs, alternate hosts, `--registry` tricks) — in
+  this environment it's a deliberate network policy, not a transient glitch.
+
+If blocked, stop immediately and tell the user directly: scaffolding needs to reach
+GitHub's archive endpoints, which this sandbox doesn't allow. Then ask how they'd like to
+proceed — don't ask this before probing, since whether there's a real decision to make
+depends on the probe result:
+
+- **Guide me** — print the exact commands below for the user to run themselves, in any
+  environment with unrestricted network (their own machine, a CI runner, etc.), then pick
+  back up at Step 4 once they confirm the project directory exists.
+- **Hand me the archive** — if the user has another way to get the template tarball into
+  the workspace folder (an internal mirror, VPN access, a teammate's existing clone),
+  unpack/proceed from there instead.
 
 ```bash
 npx @app-connect/cli init <project-name>
