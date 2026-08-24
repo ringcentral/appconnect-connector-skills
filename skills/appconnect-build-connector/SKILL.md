@@ -42,13 +42,17 @@ Ask (skip anything already answered):
    checklist — required items aren't optional, the rest are:
    - Contact lookup by phone (**required** — `findContact`)
    - Call logging (**required** — `createCallLog`, `updateCallLog`)
+     - Call disposition tracking (optional sub-feature of call logging —
+       `upsertCallDisposition`). A "disposition" is a call outcome/category (e.g.
+       "Interested," "No answer," "Follow up") that some CRMs track as its own record,
+       separate from the log entry itself. Only offer this if the target CRM actually
+       has that concept — not all CRMs support dispositions.
    - Search contacts by name (optional)
    - Create new contacts from unknown numbers (optional)
    - SMS/message logging (optional)
    - Appointment/calendar sync (optional)
    - Custom user/admin settings (optional)
    - Server-side call logging for admins (optional)
-   - Call disposition tracking (optional)
 
 ## Step 2: Confirm the plan
 
@@ -58,7 +62,7 @@ Summarize as a short checklist before doing anything, e.g.:
 Connector: Zendesk
 Auth: OAuth 2.0, per-user (not admin-managed)
 Scope: contact lookup, call logging, SMS logging
-Skipping: appointments, custom settings, server-side logging, call disposition
+Skipping: appointments, custom settings, server-side logging, call disposition tracking
 ```
 
 Get explicit confirmation before proceeding — this determines both which skills get

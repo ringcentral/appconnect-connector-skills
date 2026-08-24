@@ -23,7 +23,9 @@ flow right before moving on to contact matching or call logging.
 Before asking the user anything about auth type, ask if they can provide the target
 CRM/API's OpenAPI (or Swagger) spec — a file or a URL to one.
 
-If provided, parse it for auth signals before asking the user anything further:
+If provided, parse it for auth signals before asking the user anything further. Pull out
+only the auth-relevant slice of the spec — don't ingest, summarize, or reason over the
+whole document here:
 
 - `components.securitySchemes` (OpenAPI 3) or `securityDefinitions` (Swagger 2) — look
   for `type: oauth2` (and which flow: `authorizationCode`, `clientCredentials`, etc.),
@@ -33,6 +35,12 @@ If provided, parse it for auth signals before asking the user anything further:
   directly to the manifest's `auth.oauth` fields.
 - If `apiKey`/`http basic`/`http bearer`: note the exact header name and scheme — this
   is what `getBasicAuth` will need to reconstruct later.
+
+That's the full extent of what this skill needs from the spec. Everything else in
+it — resource paths, request/response schemas for contacts, calls, appointments, etc. —
+belongs to the skills that implement those features (contact-matching, call-logging,
+appointments), and each of those pulls its own relevant paths from the spec
+independently when it runs, rather than this skill front-loading them.
 
 Summarize what the spec implies and confirm it with the user rather than silently
 trusting the parse — specs are sometimes incomplete or describe more auth methods than

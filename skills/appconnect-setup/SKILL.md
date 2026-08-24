@@ -58,7 +58,11 @@ If it exists:
    this same connector, or something unrelated that happens to collide.
 2. Tell the user what you found, then ask them to choose:
    - **Overwrite and start over** — only if they confirm the existing directory is
-     abandoned/stale work they're fine losing.
+     abandoned/stale work they're fine losing. On some mounted/shared folders, an
+     outright delete isn't permitted (write/overwrite/rename works, `rm`/`unlink`
+     doesn't) — if a straight delete fails, rename the old directory aside (e.g. append
+     `-old-<timestamp>`) instead of fighting the restriction, then scaffold fresh into
+     the original name.
    - **Use an alternative unique name** — suggest the pattern
      `appconnect-<crm>-connector-2` (incrementing further if that's also taken).
 
@@ -69,28 +73,31 @@ of (or discarding) someone else's work.
 
 **Preflight network check — do this first, before running `npx`.** `@app-connect/cli
 init` downloads its template from GitHub (`github.com/.../archive/*.tar.gz`, which
-redirects to `codeload.github.com`), not from npm. Sandboxed environments (including
-Claude's Cowork sandbox) often allowlist `registry.npmjs.org` but block
-`codeload.github.com`, `raw.githubusercontent.com`, and `api.github.com` — and that
-failure otherwise only surfaces after `npx` has already resolved, installed, and started
-the CLI, which burns real time and tokens before failing. Check reachability cheaply
-first:
+redirects to `codeload.github.com`), not from npm; `npm install` right after talks to
+`registry.npmjs.org` instead. Sandboxed environments (including Claude's Cowork sandbox)
+often allowlist one of these hosts and block the other — and that failure otherwise only
+surfaces after `npx`/`npm` has already resolved, installed, and started work, which burns
+real time and tokens before failing. Check both cheaply first:
 
 ```bash
 curl -sI --max-time 5 https://codeload.github.com -o /dev/null -w '%{http_code}\n'
+curl -sI --max-time 5 https://registry.npmjs.org -o /dev/null -w '%{http_code}\n'
 ```
 
 - Any HTTP status code (even a 4xx) means the host is reachable — proceed with the
   scaffold command below.
 - A curl error (timeout, connection refused, DNS failure, exit code non-zero with no
-  status line) means the archive download will fail the same way. Don't retry, and don't
-  try to route around it (mirrors, raw IPs, alternate hosts, `--registry` tricks) — in
-  this environment it's a deliberate network policy, not a transient glitch.
+  status line) means that download will fail the same way. Don't retry, and don't try to
+  route around it (mirrors, raw IPs, alternate hosts, `--registry` tricks) — in this
+  environment it's a deliberate network policy, not a transient glitch.
+- A TLS/certificate error specifically on the npm check (not a timeout, not a connection
+  refusal) usually isn't a block — see "Corporate proxy / self-signed TLS on npm" under
+  Troubleshooting notes below before treating it as a hard stop.
 
 If blocked, stop immediately and tell the user directly: scaffolding needs to reach
-GitHub's archive endpoints, which this sandbox doesn't allow. Then ask how they'd like to
-proceed — don't ask this before probing, since whether there's a real decision to make
-depends on the probe result:
+GitHub's archive endpoints and/or the npm registry, which this sandbox doesn't allow.
+Then ask how they'd like to proceed — don't ask this before probing, since whether
+there's a real decision to make depends on the probe result:
 
 - **Guide me** — print the exact commands below for the user to run themselves, in any
   environment with unrestricted network (their own machine, a CI runner, etc.), then pick
@@ -99,17 +106,49 @@ depends on the probe result:
   the workspace folder (an internal mirror, VPN access, a teammate's existing clone),
   unpack/proceed from there instead.
 
+**Scaffold in a scratch directory first, then move the result into place — this is the
+default, not a fallback.** Never run `init`/`npm install` directly inside the final
+target directory. Two failure modes make in-place scaffolding risky: the CLI's own
+collision handling can try to `rm -rf` an existing target (fails with `EBUSY`/`EPERM` on
+some filesystems and on mounted folders that disallow delete), and a partially-failed
+`npm install` run in place can leave a corrupted `node_modules` that looks like a real
+dependency problem rather than what it is. Scaffolding in scratch sidesteps both:
+
 ```bash
-npx @app-connect/cli init <project-name>
-cd <project-name>
+scratch=$(mktemp -d)
+npx @app-connect/cli init "$scratch/<project-name>"
+cd "$scratch/<project-name>"
 npm install
+cd -
+mv "$scratch/<project-name>" <target-parent-dir>/<project-name>
 ```
+
+`mv` is a rename, not a delete-then-write, so it works even on mounts that block
+`unlink`/`rm` — only fall back to scaffolding directly in place if scratch space
+(`mktemp`) isn't available at all.
 
 Default to **npm** as the package manager unless the user says otherwise.
 
 Verify the generated project's Node.js version requirement against the live
 `getting-started.md` prerequisites rather than assuming a fixed version — check it with
 `node -v` and flag a mismatch instead of hardcoding an expected version in this skill.
+
+**Non-critical dependency failures — don't chase them to ground.** If `npm install`
+fails on one specific package rather than erroring out entirely, check whether that
+package is a core runtime dependency of the generated connector (in `dependencies`) or
+incidental dev tooling (a devDependency like `ngrok` for local tunneling, or a
+native-build package like `sqlite3`). For the latter category:
+
+- Spend at most one or two commands confirming it's isolated to that one package —
+  don't root-cause it further. A single failing optional dependency is usually
+  environment-specific (missing build toolchain, a proxy blocking one tarball host) and
+  not something this skill can fix generically.
+- Log it plainly in the Step 5 handoff report as a known issue for the user's own
+  machine (e.g. "`npm install` succeeded except for `ngrok`, which failed to download
+  its binary — install it separately if you need local tunneling") and move on.
+- Only treat it as blocking if the generated server actually fails to start because of
+  it (`npm run dev` errors as a result) — verify that before deciding it's blocking,
+  don't assume.
 
 ## Step 4: Local dev hygiene
 
@@ -137,6 +176,28 @@ type, server URL) still needs to be created manually, and that OAuth-based conne
 will additionally need an HTTPS tunnel (ngrok or similar, per
 `docs/developers/getting-started.md`) for local testing since redirect URIs generally
 can't point at plain `localhost`.
+
+## Troubleshooting notes
+
+These are sandbox/network artifacts rather than scaffolding-logic problems — don't
+restructure this skill around them, just recognize them fast if they come up:
+
+- **Corporate proxy / self-signed TLS on npm** — if `npm install` fails with a
+  certificate-trust error (not a timeout or connection refusal), the environment likely
+  sits behind a proxy presenting its own cert. `npm config set strict-ssl false` (or
+  pointing `cafile` at the proxy's cert, which is the safer fix if you have it) resolves
+  it. Treat `strict-ssl false` as a last resort and tell the user it weakens npm's
+  transport security for that session.
+- **`codeload.github.com` blocked while `registry.npmjs.org` is reachable** — some
+  sandboxes allowlist npm but not GitHub's archive/codeload hosts. If `npx
+  @app-connect/cli init` hangs or fails opaquely after the preflight check passed for
+  npm but not codeload, `git clone` the template repo directly instead of relying on the
+  CLI's own tarball fetch.
+- **A single devDependency (e.g. `ngrok`) fails to install and re-fails identically even
+  in a clean directory** — that's a proxy-level policy block on that specific package,
+  not a registry or npm bug, and not fixable from inside this skill. Don't spend more
+  than a command or two confirming it's isolated (see "Non-critical dependency failures"
+  in Step 3), then log it and move on.
 
 ## Notes
 

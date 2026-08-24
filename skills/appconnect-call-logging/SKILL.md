@@ -50,9 +50,14 @@ Declare how this connector wants the log body composed (plain text, HTML, or Mar
 letting core assemble a consistent body (call details, agent notes, AI summary) instead
 of the connector hand-building strings.
 
-**`upsertCallDisposition({ user, authHeader, callLog, dispositions, ... })` — optional**
-Create or update a call disposition / disposition category on the CRM record, for CRMs
-that track call outcomes as a distinct concept from the log itself.
+**`upsertCallDisposition({ user, authHeader, callLog, dispositions, ... })` — optional,
+sub-feature of call logging**
+A "disposition" is a call outcome/category (e.g. "Interested," "No answer," "Follow
+up," "Do not call") that some CRMs track as its own distinct record on the contact or
+deal, separate from the log entry/activity itself. This interface creates or updates
+that disposition record. Not every CRM has this concept — only implement it if the
+target CRM's API exposes a disposition/outcome field or object; otherwise skip it and
+rely on `createCallLog`/`updateCallLog` alone to capture the call.
 
 ## Reference patterns
 

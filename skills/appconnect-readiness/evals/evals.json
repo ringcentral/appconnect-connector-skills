@@ -1,0 +1,19 @@
+{
+  "skill_name": "appconnect-readiness",
+  "evals": [
+    {
+      "id": 0,
+      "eval_name": "helpdeskly-quick-openapi3",
+      "prompt": "We're thinking about building an App Connect connector for a helpdesk product called HelpDeskly. Before we commit, can you do a quick readiness check on their API? Here's their OpenAPI spec: /Users/byrne.reese/Library/Application Support/Claude/local-agent-mode-sessions/a482cbd2-3856-4aa3-b5f6-a09ac3843ea5/1de1d69a-b657-4793-a326-1fad917895bd/local_c6d6cc48-b6f2-4d32-b626-c6b4cfd2bed7/outputs/helpdeskly-openapi3.json -- I mainly care about contact lookup and call logging, we probably don't need appointments or SMS for this one. Do the quick depth level.",
+      "expected_output": "A readiness report (or equivalent structured answer) that: identifies OAuth2 authorization-code as the auth scheme with token/authorize URLs from the spec; identifies /customers (GET) as a plausible findContact candidate; identifies /tickets (POST) + /tickets/{id} (PATCH) as a plausible (Inferred, not purpose-built) call-logging candidate since there's no native call/activity object; notes appointments and SMS were out of scope per the user's request; stays at quick depth (structural index + shortlist + one-line judgments, no full Verified/Inferred/Gap deep-dive since that requires Phase 5 which quick skips) and does not silently escalate to a deeper assessment; does not paste the raw spec file into the response.",
+      "files": []
+    },
+    {
+      "id": 1,
+      "eval_name": "tixbase-standard-swagger2",
+      "prompt": "Can you run a full App Connect readiness assessment on this CRM's API spec? It's called TixBase. Spec file is at /Users/byrne.reese/Library/Application Support/Claude/local-agent-mode-sessions/a482cbd2-3856-4aa3-b5f6-a09ac3843ea5/1de1d69a-b657-4793-a326-1fad917895bd/local_c6d6cc48-b6f2-4d32-b626-c6b4cfd2bed7/outputs/tixbase-swagger2.json -- use standard depth, and assess all the capabilities including appointments and admin settings, not just the required ones. Save the report as a file I can open.",
+      "expected_output": "A written report file (appconnect-readiness-tixbase.md or similar) covering: correctly detects Swagger 2.0 format (not OpenAPI 3) and reads securityDefinitions.apiKeyAuth as an API-key scheme (header X-Api-Key), not OAuth; identifies /contacts/search as findContact; identifies /notes (POST/PUT) as Inferred call-logging workaround; correctly marks appointments as a Gap (no matching endpoint at all in this spec) and message logging as a Gap; includes a Capability Matrix and a valid YAML Endpoint Reference Index block per the report template, with gap entries present as status: gap; recommends admin-managed API key auth given the spec's single global apiKeyAuth requirement. Since standard depth was requested with all capabilities in scope (not just required ones), it should note that Phase 5 deep verification technically defaults to required-only at standard depth, and either extend it to the user's explicitly requested optional capabilities or flag the tradeoff to the user rather than silently ignoring the request.",
+      "files": []
+    }
+  ]
+}
