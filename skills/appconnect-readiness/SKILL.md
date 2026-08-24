@@ -2,18 +2,17 @@
 name: appconnect-readiness
 description: >
   Assesses whether a CRM or business API is compatible with the RingCentral App
-  Connect framework by analyzing its API specification, and produces a structured
-  readiness report recording exactly which endpoints satisfy which App Connect
-  capabilities (auth, contact lookup, call logging, message logging, appointments,
-  admin settings). Use before starting a new connector build whenever the user
-  wants a feasibility check first — e.g. "is Zendesk a good fit for App Connect",
-  "check if this CRM's API supports what we need", "assess readiness for a HubSpot
-  connector", "will this help-desk API let us log calls back to it", "compare these
-  two CRMs for App Connect support". Also use if the user hands you an OpenAPI/Swagger
-  spec and asks what it can and can't do for a connector, even if they don't say
-  "readiness" explicitly. Standalone and optional — never invoked automatically by
-  appconnect-build-connector, and does not scaffold a project or write PROGRESS.md.
-  Run appconnect-build-connector afterward using this skill's report as input.
+  Connect framework by analyzing its API spec, producing a structured readiness
+  report of which endpoints satisfy which App Connect capabilities (auth, contact
+  lookup, call logging, message logging, appointments, admin settings). Use before
+  a new connector build whenever the user wants a feasibility check first — e.g.
+  "is Zendesk a good fit for App Connect", "check if this CRM's API supports what
+  we need", "assess readiness for a HubSpot connector", "compare these two CRMs for
+  App Connect support". Also use if the user hands you an OpenAPI/Swagger spec and
+  asks what it can/can't do for a connector, even without saying "readiness".
+  Standalone and optional — never auto-invoked by appconnect-build-connector, and
+  doesn't scaffold a project or write PROGRESS.md. Run appconnect-build-connector
+  afterward using this skill's report as input.
 ---
 
 # App Connect Readiness Assessment
