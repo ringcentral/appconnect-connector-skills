@@ -18,10 +18,26 @@ description: >
 Auth is the one piece every other interface depends on — get the type and credential
 flow right before moving on to contact matching or call logging.
 
+**Scaffold context:** the `docs/developers/*.md` paths and sibling-connector examples
+(`pipedrive`, `clio`, `insightly`, `redtail`, `bullhorn`, etc.) referenced throughout
+this skill describe the App Connect monorepo — they don't exist in a project scaffolded
+by `appconnect-setup` via `@app-connect/cli`. That standalone scaffold has no `docs/`
+folder, no sibling connectors, and often no `manifest.json` yet either, despite what the
+template's README implies. Don't go looking for any of these locally. Use the hosted
+docs instead — `https://ringcentral.github.io/rc-unified-crm-extension/developers/manifest/`
+and `https://ringcentral.github.io/rc-unified-crm-extension/developers/interfaces/` — and
+if you need to see a real connector's code, fetch it from the monorepo on GitHub
+(`ringcentral/rc-unified-crm-extension`, under `src/connectors/`) rather than searching
+your own project.
+
 ## Step 1: Get the OpenAPI spec (first question)
 
 Before asking the user anything about auth type, ask if they can provide the target
-CRM/API's OpenAPI (or Swagger) spec — a file or a URL to one.
+CRM/API's OpenAPI (or Swagger) spec — a file or a URL to one. Where practical, bundle
+this together with Step 3's questions (auth type instinct, credential scope, URL/
+environment shape) into a single structured question set rather than serial
+back-and-forth — this cuts round trips and has worked well in practice. Only split them
+apart if the spec's contents genuinely change what Step 3 needs to ask.
 
 If provided, parse it for auth signals before asking the user anything further. Pull out
 only the auth-relevant slice of the spec — don't ingest, summarize, or reason over the
@@ -46,6 +62,12 @@ Summarize what the spec implies and confirm it with the user rather than silentl
 trusting the parse — specs are sometimes incomplete or describe more auth methods than
 the API actually supports in practice.
 
+If the user gives a URL to a spec but fetching it doesn't come back as parseable
+text/JSON/YAML — e.g. it returns binary (`application/octet-stream`), an HTML wrapper
+page, or a 404 — don't get stuck retrying the fetch or guessing from the URL shape.
+Treat it exactly like "no spec available" and fall straight through to Step 2's
+fallback.
+
 ## Step 2: No spec available
 
 If the user can't provide a spec, say plainly that this makes the job harder, then:
@@ -69,21 +91,27 @@ later.
 ### CRM URL / environment type
 
 Ask how the CRM's base URL behaves across customers. App Connect's `environment` block
-(see `docs/developers/manifest.md`) supports three shapes:
+(see the hosted manifest doc,
+`https://ringcentral.github.io/rc-unified-crm-extension/developers/manifest/`) supports
+three shapes:
 
 - **Fixed** — every customer hits the same URL (e.g. `https://api.example.com`). Maps
   to `environment.type: "fixed"`.
 - **Selectable** — a small, known list of regional/deployment URLs the user picks from
-  (e.g. US/EU/AU, or Clio's per-region hosts in the bundled repo). Maps to
-  `environment.type: "selectable"`.
-- **Tenant-specific** — each customer has their own subdomain/instance that only they
-  know (e.g. `https://acme.example.com`). Maps to `environment.type: "dynamic"` and
-  needs `urlIdentifier` plus user-facing instructions for finding their URL.
+  (e.g. US/EU/AU, or Clio's per-region hosts). Maps to `environment.type: "selectable"`.
+- **Tenant-specific / per-tenant subdomain** — each customer has their own
+  subdomain/instance that only they know (e.g. `https://acme.example.com`). Treat this
+  as its own named pattern, not an edge case of Selectable — it's arguably *more common*
+  than region-specific OAuth: Zendesk, Freshdesk, Zoho, and monday.com all work this way.
+  Maps to `environment.type: "dynamic"` with the exact shape
+  `environment: { type: 'dynamic', urlIdentifier, instructions }` — `urlIdentifier` is
+  the placeholder token used in the base-URL template (e.g. `{tenant}`), and
+  `instructions` is the user-facing copy explaining how to find their subdomain.
 
 A spec with a single `servers` entry suggests Fixed; multiple region-specific base URLs
 suggest Selectable; a `{tenant}`-style placeholder or docs mentioning "your subdomain"
 suggest Tenant-specific — but confirm with the user rather than assuming from the spec
-alone. See `docs/developers/regional-services.md` for how Selectable/Tenant-specific
+alone. See the hosted docs' regional-services page for how Selectable/Tenant-specific
 flow into `getOauthInfo`'s `hostname` handling later.
 
 ### Scope of credential management (admin-managed auth)
@@ -118,20 +146,46 @@ them as environment variables — never hardcode them in connector source. This 
 same `.env` appconnect-setup already git-ignored and stubbed out; this step is where
 it actually gets filled in.
 
-- Naming convention should match whatever the target repo already uses for other
-  connectors (check a sibling connector or `docs/developers/auth.md` rather than
-  inventing a new convention) — historically this looks like
-  `<CONNECTOR>_CLIENT_ID` / `<CONNECTOR>_CLIENT_SECRET` / `<CONNECTOR>_ACCESS_TOKEN_URI` /
-  `<CONNECTOR>_REDIRECT_URI` for OAuth.
+Don't just write empty/placeholder entries and leave a closing note asking the user to
+"drop in your real credentials whenever ready" — that's a silent gap, easy to miss, and
+gives the user no structured moment to actually provide the values. Instead, use the
+`AskUserQuestion` tool, one question per secret (e.g. "What is your Zendesk OAuth
+Client ID?" / "What is your Zendesk OAuth Client Secret?"), each with a short header
+naming the field (e.g. `Client ID`) and options covering the realistic states the user
+could be in — since the user may not have created the OAuth app yet:
+
+- An option like "I have it — I'll paste it" whose description tells the user they can
+  also just pick **Other** and type the value directly (the tool always offers Other
+  as a free-text choice, which is how the actual secret value gets entered).
+- An option like "Not created yet / skip for now" so the user isn't forced to type
+  something before they're ready.
+
+If the user skips, still write the `.env` key with an empty value so the variable name
+is visible and ready, and call out explicitly (in prose, not buried in a checklist)
+which keys still need filling before auth can be tested live. If the user provides a
+value, write it straight into `.env`.
+
+- Naming convention should match whatever this project's own `.env`/README already use
+  (check what appconnect-setup stubbed out rather than inventing a new convention, since
+  a standalone scaffold won't have sibling connectors to compare against) — historically
+  this looks like `<CONNECTOR>_CLIENT_ID` / `<CONNECTOR>_CLIENT_SECRET` /
+  `<CONNECTOR>_ACCESS_TOKEN_URI` / `<CONNECTOR>_REDIRECT_URI` for OAuth.
 - Confirm `.env` is git-ignored (appconnect-setup should have already handled this —
   double check rather than assume) but present locally so auth can actually be
   exercised end-to-end during development.
-- This local `.env` is separate from the deployed-secrets configuration described in
-  `docs/developers/deploy.md` — that's for the App Connect server deployment itself,
-  not this connector project's local dev secrets. Don't conflate the two or point the
-  user at deploy docs for local dev setup.
+- This local `.env` is separate from the deployed-secrets configuration for the App
+  Connect server deployment itself (see the hosted deploy doc,
+  `https://ringcentral.github.io/rc-unified-crm-extension/developers/deploy/`, if asked
+  about that) — not this connector project's local dev secrets. Don't conflate the two
+  or point the user at deploy docs for local dev setup.
 
 ## Step 5: Manifest auth block
+
+First, check whether `manifest.json` exists at all — don't assume appconnect-setup
+already created one. A project scaffolded via `@app-connect/cli` frequently doesn't ship
+one despite the template's README implying it should be edited. If it's missing, create
+a minimal skeleton first (`serverUrl`, `author`, and a `platforms.<connector name>`
+stub) before adding the auth block below.
 
 Set `auth.type` to `oauth` or `apiKey`. For OAuth, fill `auth.oauth` (URL, clientId,
 redirectUri, scope) using the values pulled from the spec/`.env` in the steps above.
@@ -139,15 +193,23 @@ For API key, build `auth.apiKey.page.content[]` describing each login field. For
 admin-managed fields, mark them `managed: true` with `managedScope: "account"` or
 `"user"`, and `managedFieldType: "input"` or `"dynamic"` — dynamic managed fields need
 `getManagedAuthOptions` (see appconnect-settings-admin, which owns that interface) to
-supply the searchable choices. Verify current field names against
-`docs/developers/manifest.md` before writing — auth manifest schema is one of the more
-detail-sensitive parts of the platform.
+supply the searchable choices. Verify current field names against the hosted manifest
+doc, `https://ringcentral.github.io/rc-unified-crm-extension/developers/manifest/`,
+before writing — auth manifest schema is one of the more detail-sensitive parts of the
+platform.
+
+**Manifest ↔ runtime field-name mapping (confirmed — don't re-derive from source):**
+the manifest's OAuth block names the authorization endpoint field `authUrl`, but the
+runtime `getOauthInfo()` (Step 6) needs `authorizationUri` and `accessTokenUri` —
+related concepts, different names, and nothing flags the mismatch. Getting this wrong
+breaks OAuth silently (no error thrown, the login flow just never completes). Cross-
+check both the manifest and interfaces docs before wiring `getOauthInfo`.
 
 Also set the manifest's `environment` block to match the URL type confirmed in Step 3
-— `fixed`, `selectable`, or `dynamic` — per `docs/developers/manifest.md`'s Environment
-section. For `selectable`/`dynamic`, cross-check `docs/developers/regional-services.md`
-so the manifest's environment config and `getOauthInfo`'s `hostname`-based branching
-(Step 6) agree with each other.
+— `fixed`, `selectable`, or `dynamic` — per the hosted manifest doc's Environment
+section. For `selectable`/`dynamic`, cross-check the hosted regional-services doc so the
+manifest's environment config and `getOauthInfo`'s `hostname`-based branching (Step 6)
+agree with each other.
 
 ## Step 6: Implement the interfaces
 
@@ -166,7 +228,9 @@ For API-key/basic-auth connectors specifically, the credential still has to be i
 into every outgoing HTTP request — this is the part that's easy to get subtly wrong.
 `getBasicAuth` builds the encoded credential; every request handler then has to attach
 it under the *exact* header name/scheme the API expects (from Step 1/2). Two real,
-verified examples from the bundled repo:
+verified examples, from `src/connectors/insightly` and `src/connectors/redtail` in the
+`rc-unified-crm-extension` monorepo on GitHub (not present in a standalone scaffold —
+fetch them from GitHub if you want to see the live source):
 
 ```javascript
 // src/connectors/insightly/index.ts
@@ -201,7 +265,8 @@ Only if the target API needs it:
 
 - `authValidation({ user })` → validates a session-level token before each request; pair
   with retry-on-expiry logic (see Bullhorn's `BhRestToken` pattern in
-  `src/connectors/bullhorn` in the App Connect repo for a real example).
+  `src/connectors/bullhorn`, in the `rc-unified-crm-extension` monorepo on GitHub, for a
+  real example).
 - `checkAndRefreshAccessToken(oauthApp, user, tokenLockTimeout)` → for OAuth token
   refresh when the default refresh flow isn't sufficient.
 - `getOverridingOAuthOption({ code, oauthInfo })` → only for non-standard OAuth flows.
@@ -228,8 +293,11 @@ alongside the connector code that:
 Look at `src/connectors/pipedrive` (OAuth) and `src/connectors/clio` (region-specific
 OAuth, admin-managed option) for OAuth; `src/connectors/insightly` and
 `src/connectors/redtail` for API-key/basic-auth with header injection; and
-`src/connectors/bullhorn` (session token + `authValidation` + auto-refresh-on-401) — all
-in the App Connect repo — for concrete, working implementations to model against. Don't
+`src/connectors/bullhorn` (session token + `authValidation` + auto-refresh-on-401) for
+concrete, working implementations to model against. These all live in the
+`rc-unified-crm-extension` monorepo on GitHub — not in your standalone project — so
+fetch them from there (e.g. via `github.com/ringcentral/rc-unified-crm-extension/tree/
+master/src/connectors/<name>`) rather than searching your own repo for them. Don't
 write auth logic from first principles if a close analog already exists.
 
 ## Handoff

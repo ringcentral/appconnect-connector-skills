@@ -42,7 +42,7 @@ once this report exists — don't build anything yourself.
 
 ## Step 1: Elicit inputs (one form, not a drip of questions)
 
-Ask all of these together, the same way `appconnect-build-connector`'s Step 1 does —
+Ask all of these together, the same way `appconnect-build-connector`'s Step 2 does —
 skip anything already answered in the conversation:
 
 1. **CRM/product name** — used for the report title and file name.
@@ -249,7 +249,7 @@ skip a refresh either if the user explicitly asked for one.
 ## Non-goals reminder
 
 This skill never writes or edits `PROGRESS.md`, never scaffolds a project, and never
-edits another `appconnect-*` skill. A future update to those skills could teach them to
-check for `docs/APPCONNECT_READINESS.md` and pre-fill their own elicitation from it —
-that's a real idea worth doing later, but it's out of scope for this skill to implement
-itself, and isn't done as of this version.
+edits another `appconnect-*` skill. As of `appconnect-build-connector` v0.2.1,
+that orchestrator's own Step 1 checks for `docs/APPCONNECT_READINESS.md` (or
+`appconnect-readiness-<crm-key>.md`) and pre-fills its elicitation from it — but that
+check lives entirely in the orchestrator's file, not here.

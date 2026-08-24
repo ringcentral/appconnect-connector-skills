@@ -225,4 +225,4 @@ pausing here keeps token/cost burn visible and under the user's control. If
 appconnect-build-connector), skip this section entirely — but if you're the one that
 just scaffolded the project (this is appconnect-setup) and the orchestrator handed you
 a confirmed plan, that plan is what seeds `PROGRESS.md` in the first place — see
-appconnect-build-connector's own Step 3.
+appconnect-build-connector's own Step 4.

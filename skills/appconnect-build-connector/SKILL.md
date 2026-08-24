@@ -28,9 +28,41 @@ own disclaimer. If the user wants a declarative proxy connector (predictable RES
 endpoints, no custom logic), point them at `docs/developers/proxy-connector.md` in the
 App Connect repo instead of running this skill.
 
-## Step 1: Interview
+## Step 1: Check for a prior readiness assessment
 
-Ask (skip anything already answered):
+Before interviewing, find out whether `appconnect-readiness` has already been run for
+this CRM — its report should shape the interview instead of the interview re-deriving
+things that skill already verified against the actual spec.
+
+1. If the user hasn't already named the target CRM, ask for it now (this doubles as
+   interview question 1 in Step 2 — don't ask twice).
+2. Look for an existing report, in this order:
+   - `docs/APPCONNECT_READINESS.md` — if a connector project for this CRM already
+     exists (e.g. you're resuming a build), this is where `appconnect-readiness` copies
+     its report per its own Step 10.
+   - `appconnect-readiness-<crm-key>.md` in the current working directory — the default
+     location when no project has been scaffolded yet.
+3. **Found one?** Read it. Summarize its go/no-go verdict and its auth/scope
+   recommendations (its Step 11 handoff summary is written for exactly this purpose),
+   then use those recommendations to pre-fill Step 2's interview questions — still
+   confirm each with the user rather than locking them in silently, since the report is
+   an input to the interview, not a substitute for it.
+4. **Found none?** Ask directly: "I don't see a readiness assessment for <CRM> yet —
+   want to run `appconnect-readiness` first to check API compatibility before we
+   scaffold anything, or skip straight to the build interview?"
+   - If they want to run it first: invoke `appconnect-readiness`, then repeat step 2
+     above once it finishes.
+   - If they want to skip it: proceed to Step 2 as normal, and note in `PROGRESS.md`
+     (once created in Step 4) that no readiness assessment was run — a future session
+     reading the file should know this was a deliberate choice, not an oversight.
+
+This check only costs a file lookup and a read of a short markdown report — trivial
+next to the cost of discovering a fundamental API gap three feature skills into a
+build.
+
+## Step 2: Interview
+
+Ask (skip anything already answered — including the CRM name from Step 1):
 
 1. **Target CRM/system name** and its API docs or OpenAPI spec, if available.
 2. **Auth type** the target API uses: OAuth 2.0, static API key/token, or something else
@@ -54,7 +86,7 @@ Ask (skip anything already answered):
    - Custom user/admin settings (optional)
    - Server-side call logging for admins (optional)
 
-## Step 2: Confirm the plan
+## Step 3: Confirm the plan
 
 Summarize as a short checklist before doing anything, e.g.:
 
@@ -66,9 +98,9 @@ Skipping: appointments, custom settings, server-side logging, call disposition t
 ```
 
 Get explicit confirmation before proceeding — this determines both which skills get
-invoked and what gets seeded into `PROGRESS.md` in Step 3.
+invoked and what gets seeded into `PROGRESS.md` in Step 4.
 
-## Step 3: Run appconnect-setup, then seed PROGRESS.md
+## Step 4: Run appconnect-setup, then seed PROGRESS.md
 
 Invoke **appconnect-setup** first — it's the only skill that runs before the project
 directory exists, so `PROGRESS.md` can't be created any earlier than this.
@@ -83,6 +115,9 @@ Last updated: <date>
 
 ## Status
 Ready for 'appconnect-auth' step
+
+## Readiness assessment
+<path to appconnect-readiness report, or "Not run — skipped per user choice in Step 1">
 
 ## Plan
 - [x] appconnect-setup
@@ -109,7 +144,7 @@ From this point on, **every subsequent skill maintains this file itself** (see e
 skill's own "Progress tracking" section) — your job is to read the `## Status` line,
 not to rewrite the file by hand.
 
-## Step 4: Run one step at a time, gated on user confirmation
+## Step 5: Run one step at a time, gated on user confirmation
 
 Invoke the remaining skills strictly in this order, skipping any whose scope wasn't
 selected:
@@ -134,16 +169,17 @@ After each skill finishes, it will have updated `PROGRESS.md`'s `## Status` line
   pass without pausing in between. This keeps token/cost burn visible and under the
   user's control, which matters more here than saving a round-trip.
 
-## Step 5: Resuming across sessions
+## Step 6: Resuming across sessions
 
 If this build spans multiple conversations, read `PROGRESS.md` before doing anything
 else — its `## Status` line says exactly which skill to run next (or what's blocking),
-so there's no need to re-run the Step 1 interview.
+and its `## Readiness assessment` line says whether Step 1 was already handled, so
+there's no need to re-run the Step 1 check or the Step 2 interview.
 
 ## Guardrails
 
 - Never invoke more than one sub-skill per user turn without an explicit go-ahead — see
-  Step 4. This applies even if the user says something broad like "just build the whole
+  Step 5. This applies even if the user says something broad like "just build the whole
   thing" up front: still pause and report between steps, and confirm at each pause
   rather than treating the initial ask as a blanket approval for every step.
 - Never assume the target project is the App Connect extension's own repo
