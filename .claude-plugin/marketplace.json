@@ -1,0 +1,13 @@
+{
+  "name": "appconnect-connector-skills",
+  "owner": {
+    "name": "Byrne Reese"
+  },
+  "plugins": [
+    {
+      "name": "appconnect-connector-skills",
+      "source": "./",
+      "description": "Skills for scaffolding and building RingCentral App Connect CRM connectors end-to-end: project setup, auth, and per-feature-area interface implementation."
+    }
+  ]
+}

@@ -54,18 +54,53 @@ If the user can't provide a spec, say plainly that this makes the job harder, th
 
 ## Step 3: Confirm scope and shape
 
-Once the auth type is known, confirm (don't assume):
+Once the auth type is known, confirm (don't assume) the following before moving on to
+the manifest and interfaces — getting these wrong here means redoing manifest work
+later.
 
-- **Session-token exchange** on top of either OAuth or static credentials — a login
-  call returns a short-lived session token that must be validated/refreshed per
-  request (e.g. Bullhorn's `BhRestToken` pattern). This needs `authValidation` in
-  addition to the base auth functions.
-- **Scope of credential management**: does every end user authenticate individually, or
-  does one admin configure shared credentials once (**admin-managed auth**)?
-  Admin-managed can apply to OAuth (shared client id/secret) or to API-key fields
-  (shared values at account or user scope).
-- If OAuth and the target API is region-specific (different base URLs/credentials per
-  region — Clio is a real example of this in the bundled repo), note that now.
+### CRM URL / environment type
+
+Ask how the CRM's base URL behaves across customers. App Connect's `environment` block
+(see `docs/developers/manifest.md`) supports three shapes:
+
+- **Fixed** — every customer hits the same URL (e.g. `https://api.example.com`). Maps
+  to `environment.type: "fixed"`.
+- **Selectable** — a small, known list of regional/deployment URLs the user picks from
+  (e.g. US/EU/AU, or Clio's per-region hosts in the bundled repo). Maps to
+  `environment.type: "selectable"`.
+- **Tenant-specific** — each customer has their own subdomain/instance that only they
+  know (e.g. `https://acme.example.com`). Maps to `environment.type: "dynamic"` and
+  needs `urlIdentifier` plus user-facing instructions for finding their URL.
+
+A spec with a single `servers` entry suggests Fixed; multiple region-specific base URLs
+suggest Selectable; a `{tenant}`-style placeholder or docs mentioning "your subdomain"
+suggest Tenant-specific — but confirm with the user rather than assuming from the spec
+alone. See `docs/developers/regional-services.md` for how Selectable/Tenant-specific
+flow into `getOauthInfo`'s `hostname` handling later.
+
+### Scope of credential management (admin-managed auth)
+
+Ask plainly: "Are there any credentials here that are shared across the organization
+that an admin might want to manage centrally, instead of every user entering their
+own?" Give the user a couple of concrete examples so they can recognize the pattern in
+their own CRM rather than answering blind:
+
+- A single OAuth client id/secret issued per company account rather than per user
+  (ServiceTitan-style).
+- A shared field — dealer ID, account number, tenant ID — that's the same for every
+  user at a company rather than a personal API key (VinSolutions-style).
+
+If every user brings fully individual credentials, admin-managed auth doesn't apply —
+skip `managed`/`managedScope`/`managedFieldType` entirely in Step 5. If yes, capture
+*which specific fields* are shared vs. individual now (this can apply to OAuth or to
+API-key fields, at account or user scope) — Step 5 needs that exact mapping.
+
+### Session-token exchange
+
+Confirm whether a login call returns a short-lived session token that must be
+validated/refreshed per request, on top of either OAuth or static credentials (e.g.
+Bullhorn's `BhRestToken` pattern). This needs `authValidation` in addition to the base
+auth functions.
 
 ## Step 4: Collect secrets into `.env`
 
@@ -99,6 +134,12 @@ admin-managed fields, mark them `managed: true` with `managedScope: "account"` o
 supply the searchable choices. Verify current field names against
 `docs/developers/manifest.md` before writing — auth manifest schema is one of the more
 detail-sensitive parts of the platform.
+
+Also set the manifest's `environment` block to match the URL type confirmed in Step 3
+— `fixed`, `selectable`, or `dynamic` — per `docs/developers/manifest.md`'s Environment
+section. For `selectable`/`dynamic`, cross-check `docs/developers/regional-services.md`
+so the manifest's environment config and `getOauthInfo`'s `hostname`-based branching
+(Step 6) agree with each other.
 
 ## Step 6: Implement the interfaces
 
