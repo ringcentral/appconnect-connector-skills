@@ -114,3 +114,25 @@ can't point at plain `localhost`.
 - Don't guess at exact CLI commands, package names, or manifest field names if the docs
   are available to check — this skill's job is scaffolding correctness, and a wrong
   scaffold compounds into every later step.
+
+## Progress tracking
+
+If `PROGRESS.md` exists in the project root, update it now that this step is complete:
+
+1. Mark this skill's line `[x]` under `## Plan`.
+2. Add a dated entry under `## Completed steps` summarizing what was actually built.
+3. Find the next unchecked, non-skipped item in `## Plan` and set `## Status` to
+   `Ready for '<that skill>' step` — or, if this was the last item, `Build complete`.
+4. If something surfaced during this step that needs to be resolved before downstream
+   skills can proceed safely (a missing field, an ambiguous API response, a manifest
+   conflict), list it under `## Issues` instead, and set `## Status` to
+   `Blocked after '<this skill>' step — see Issues below`.
+
+Then stop: summarize what was built, show the updated `## Status` line, and ask the
+user whether to proceed to the next step. Don't chain directly into the next skill —
+pausing here keeps token/cost burn visible and under the user's control. If
+`PROGRESS.md` doesn't exist (this skill is being run standalone, outside
+app-connect-build-connector), skip this section entirely — but if you're the one that
+just scaffolded the project (this is app-connect-setup) and the orchestrator handed you
+a confirmed plan, that plan is what seeds `PROGRESS.md` in the first place — see
+app-connect-build-connector's own Step 3.
