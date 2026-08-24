@@ -8,10 +8,11 @@ description: >
   e.g. "build an App Connect connector for Zendesk", "add a new CRM integration", "help
   me create a connector for our internal ticketing system", "scaffold a new App Connect
   adapter". This is the entry point: it interviews the user once, then sequences the
-  setup, auth, and per-feature interface skills in the right order, tracking progress in
-  PROGRESS.md. Do not use this for tweaking one piece of an existing, already-scaffolded
-  connector (route directly to the relevant feature skill instead — auth,
-  contact-matching, call-logging, sms-logging, appointments, or settings-admin).
+  setup, auth, local-testing, and per-feature interface skills in the right order,
+  tracking progress in PROGRESS.md. Do not use this for tweaking one piece of an
+  existing, already-scaffolded connector (route directly to the relevant feature skill
+  instead — auth, local-testing, contact-matching, call-logging, sms-logging,
+  appointments, or settings-admin).
 ---
 
 # App Connect Connector Builder (Orchestrator)
@@ -122,6 +123,7 @@ Ready for 'appconnect-auth' step
 ## Plan
 - [x] appconnect-setup
 - [ ] appconnect-auth
+- [ ] appconnect-local-testing
 - [ ] appconnect-contact-matching
 - [ ] appconnect-call-logging
 - [ ] appconnect-sms-logging (skipped — not in scope)
@@ -150,11 +152,13 @@ Invoke the remaining skills strictly in this order, skipping any whose scope was
 selected:
 
 1. appconnect-auth
-2. appconnect-contact-matching
-3. appconnect-call-logging
-4. appconnect-sms-logging — only if selected
-5. appconnect-appointments — only if selected
-6. appconnect-settings-admin — only if selected, or if dynamic managed-auth options
+2. appconnect-local-testing — confirms auth actually works from a real App Connect
+   client before any further interface work is built on top of it
+3. appconnect-contact-matching
+4. appconnect-call-logging
+5. appconnect-sms-logging — only if selected
+6. appconnect-appointments — only if selected
+7. appconnect-settings-admin — only if selected, or if dynamic managed-auth options
    were configured during appconnect-auth
 
 After each skill finishes, it will have updated `PROGRESS.md`'s `## Status` line and

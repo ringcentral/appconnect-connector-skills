@@ -171,11 +171,10 @@ native-build package like `sqlite3`). For the latter category:
 
 Report what was created (directory, files, initial commit) and confirm the connector
 key before the auth skill runs — that decision is load-bearing for everything
-downstream. Remind the user that a Developer Console connector profile (CRM name, auth
-type, server URL) still needs to be created manually, and that OAuth-based connectors
-will additionally need an HTTPS tunnel (ngrok or similar, per
-`docs/developers/getting-started.md`) for local testing since redirect URIs generally
-can't point at plain `localhost`.
+downstream. Mention that once auth is implemented, appconnect-local-testing walks
+through standing up an HTTPS tunnel (ngrok or similar — redirect URIs generally can't
+point at plain `localhost`), registering a Developer Console connector profile, and
+verifying login end-to-end — nothing needs to be set up manually here.
 
 ## Troubleshooting notes
 

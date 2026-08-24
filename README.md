@@ -4,7 +4,7 @@ A Claude Code / Cowork plugin that helps build [RingCentral App Connect](https:/
 
 ## Architecture
 
-One orchestrator skill sequences seven feature-area skills, plus a standalone pre-build assessment skill that sits outside that pipeline:
+One orchestrator skill sequences eight feature-area skills, plus a standalone pre-build assessment skill that sits outside that pipeline:
 
 ```
 appconnect-readiness             (standalone — run before committing to a build)
@@ -12,6 +12,7 @@ appconnect-readiness             (standalone — run before committing to a buil
 appconnect-build-connector      (orchestrator — start here for the build itself)
 ├── appconnect-setup            project scaffold, deps, manifest registration
 ├── appconnect-auth             auth type, env vars, auth interfaces
+├── appconnect-local-testing    ngrok tunnel, Developer Console registration, live login test
 ├── appconnect-contact-matching findContact / findContactWithName / createContact
 ├── appconnect-call-logging     createCallLog / updateCallLog / getCallLog / getLogFormatType / upsertCallDisposition
 ├── appconnect-sms-logging      createMessageLog / updateMessageLog
@@ -40,3 +41,5 @@ Scaffolded 2026-08-23. The orchestrator and all six build-pipeline sub-skills ex
 `appconnect-readiness` was added 2026-08-24 and has been through one `skill-creator` eval iteration (2 test cases, both at 100% assertion pass rate against synthetic OpenAPI3/Swagger2 fixtures — real-world spec smoke testing was blocked by sandbox network restrictions during development and is still outstanding). A controlled depth-level test (same spec at quick/standard/comprehensive) showed only a marginal tool-call-count difference (9/10/11) on a small 4-operation fixture — likely needs a larger spec to demonstrate the intended cost escalation clearly.
 
 `appconnect-build-connector` was updated 2026-08-24 (v0.2.1) to add a Step 1 pre-interview check for an existing `appconnect-readiness` report, closing the gap noted in `appconnect-readiness`'s own "Non-goals reminder."
+
+`appconnect-local-testing` was added 2026-08-24 (v0.3.0) and inserted into the pipeline between `appconnect-auth` and `appconnect-contact-matching`. Auth being unverified against a real client was a gap every downstream skill silently inherited — this closes it by walking the user through standing up ngrok, registering the connector in the Developer Console, and confirming login actually works end-to-end before any further interface work starts. `appconnect-setup`'s handoff note and `appconnect-contact-matching`'s frontmatter were both updated to reflect the new ordering.

@@ -7,8 +7,9 @@ description: >
   (deals, matters, opportunities, etc). Use when the user needs phone-number-to-contact
   matching, contact search by name, or contact creation from an unknown number, e.g.
   "implement findContact for my connector", "how do I look up contacts by phone", "link
-  calls to the matter/deal a contact belongs to". Usually runs after appconnect-auth as
-  part of a full build via appconnect-build-connector.
+  calls to the matter/deal a contact belongs to". Usually runs after appconnect-auth and
+  appconnect-local-testing (once login is confirmed working from a real client) as part
+  of a full build via appconnect-build-connector.
 ---
 
 # App Connect Contact Matching
