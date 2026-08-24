@@ -16,10 +16,105 @@ description: >
 This is the interface that powers call pop and the phone-number → contact link that
 every other logging interface depends on. Required for every connector.
 
+## Determine whether the target API needs exact phone-number formatting
+
+Resolve this **before** finalizing `findContact` — it changes the function's shape, and
+guessing wrong here is one of the most common App Connect integration bugs (see
+`docs/troubleshooting/contact-not-found.md` in the App Connect repo).
+
+**The problem:** RingCentral always sends phone numbers to `findContact` in E.164 format
+(`+15105551234`). Some CRM search APIs only match the exact string stored on the
+record, so if a contact's number is stored as `(510) 555-1234` or `510.555.1234`, an
+E.164 query returns nothing even though the contact exists. `docs/users/phone-number-formats.md`
+lists Clio, Insightly, and NetSuite as CRMs known to exhibit this.
+
+App Connect already has a mechanism for this, and it costs the connector nothing to
+wire up: a core-level "advanced" user setting (under the client's Contacts settings)
+lets a user list comma-separated alternate formats using `#`/`*` as digit placeholders
+(e.g. `(###) ###-####`). Core passes whatever the user configured into **every**
+`findContact` call as `overridingFormat` automatically — there's no manifest field to
+add for this. The connector's job is just to decide whether it needs to use that
+parameter, and if so, implement the search loop.
+
+### Probe empirically, once auth works
+
+Don't guess exact-vs-fuzzy from the API docs alone — confirm it against the real API,
+right after app-connect-auth produces a working `authHeader`/`getUserInfo`, before
+writing real `findContact` logic:
+
+1. **Create one test contact directly in the CRM** with a phone number in whatever
+   format the CRM's own UI naturally produces (its native/default format) — either
+   through the CRM's web UI, or with a one-off authenticated API call if that's faster.
+   Record the exact string you entered.
+2. **Query the CRM's contact-search endpoint directly** (the same endpoint `findContact`
+   will call) with several different representations of that same number: E.164
+   (`+15105551234`), digits-only (`5105551234` / `15105551234`), the CRM's native format
+   from step 1 if different, and one or two common local formats
+   (`(510) 555-1234`, `510-555-1234`, `510.555.1234`).
+3. **Compare results.** If only the exact string used to create the contact returns a
+   match, the API does strict exact-match search and needs the alternate-format loop
+   below. If the E.164 or digits-only query also matches regardless of storage format,
+   the API normalizes/fuzzy-matches internally and the loop isn't required.
+
+Report the result to the user before proceeding — it determines which of the two
+patterns below `findContact` should follow.
+
+### If the API requires exact matching
+
+Follow the pattern used by `src/connectors/clio`, `src/connectors/insightly`, and
+`src/connectors/netsuite` in the App Connect repo (all three are listed as known-affected
+in `docs/users/phone-number-formats.md`):
+
+1. Always include the raw E.164 number as one query candidate.
+2. If `overridingFormat` is a non-empty comma-separated string, for each format: strip
+   the E.164 number's country code to get its significant digits, then substitute those
+   digits one-by-one into each `#`/`*` placeholder in the format string, left to right.
+3. Query the CRM once per candidate and merge/dedupe results by contact ID — don't stop
+   at the first hit. Clio's implementation queries every candidate rather than stopping
+   early, so a contact stored in an unexpected format still turns up.
+
+```javascript
+// modeled on src/connectors/clio/index.ts and src/connectors/insightly/index.ts
+const { parsePhoneNumber } = require('awesome-phonenumber');
+
+const numberToQueryArray = [phoneNumber.replace(' ', '+')]; // raw E.164 first
+if (overridingFormat) {
+  for (const format of overridingFormat.split(',')) {
+    const parsed = parsePhoneNumber(phoneNumber.replace(' ', '+'));
+    if (parsed.valid) {
+      let formatted = format;
+      for (const digit of parsed.number.significant) {
+        formatted = formatted.replace(/[*#]/, digit);
+      }
+      numberToQueryArray.push(formatted);
+    }
+  }
+}
+// query the CRM once per candidate in numberToQueryArray, merging/deduping matches by id
+```
+
+If probing confirms the target CRM is affected, ask the user whether they'd like it
+added to `docs/users/phone-number-formats.md`'s "CRMs known to exhibit this problem"
+list in the App Connect repo — that's an allowed `docs/*` edit, but confirm first since
+it's a shared doc beyond this connector's own project.
+
+### If the API normalizes/fuzzy-matches
+
+Implement a single best-effort query — strip formatting and search on digits (or pass
+the E.164 number directly if the API accepts it) — and still accept `overridingFormat`
+in the function signature for interface-contract compliance, even though the loop
+degenerates to one iteration when it's empty. `src/connectors/netsuite` is a good
+example of this hybrid: when `overridingFormat` is empty it falls back to a
+`REGEXP_REPLACE(...) LIKE` query against stripped digits (see
+`buildContactSearchCondition` in `src/connectors/netsuite/index.ts`) instead of the
+exact-match loop.
+
 ## Interfaces
 
-**`findContact({ user, authHeader, phoneNumber, ... })` — required**
-Look up the target CRM for any contact matching `phoneNumber`. Returns
+**`findContact({ user, authHeader, phoneNumber, overridingFormat, isExtension, ... })` — required**
+Look up the target CRM for any contact matching `phoneNumber`, using the
+exact-vs-fuzzy-matching decision above to decide whether `overridingFormat` needs to
+drive a multi-candidate search loop. Returns
 `{ successful, matchedContactInfo: [], returnMessage?, extraDataTracking? }`. Each
 matched contact must include a `createdDate` (ISO 8601 or unix timestamp) — auto-logging
 uses this to resolve which contact is "the" contact when a number matches more than one.
@@ -52,18 +147,20 @@ for the full contract.
 ## Reference patterns
 
 - `src/connectors/pipedrive`: straightforward phone search against `/v1/persons/search`
-  (or v2 equivalent), no related-record complexity.
-- `src/connectors/clio`: phone search, then for each match fetches related matters and
-  relationships (paginating while a `next` cursor exists) to populate
-  `additionalInfo.matters` — a good model for the related-records pattern above.
+  (or v2 equivalent), no related-record complexity, no format-loop (fuzzy-enough API).
+- `src/connectors/clio`: exact-match API — uses the alternate-format loop above, then
+  for each match fetches related matters and relationships (paginating while a `next`
+  cursor exists) to populate `additionalInfo.matters` — a good model for both the
+  format-loop and the related-records pattern above.
+- `src/connectors/insightly`: exact-match API — same format-loop pattern, simpler
+  contact shape than Clio (no related-record fetch).
+- `src/connectors/netsuite`: exact-match-when-configured, fuzzy-fallback-otherwise — see
+  `buildContactSearchCondition` for the hybrid `LIKE` vs `=` query construction.
 - `src/connectors/bullhorn`: contact-dependent fields keyed by manifest `const` names for
   multiple related entity types (candidates, leads, contacts).
 
 ## Notes
 
-- Normalize phone numbers before searching (most connectors use a phone-number parsing
-  library) — CRMs store numbers in inconsistent formats and a naive string match will
-  under-match.
 - Cache lookups where reasonable; `findContact` can be called frequently for the same
   number in a short window.
 
