@@ -1,5 +1,5 @@
 ---
-name: app-connect-call-logging
+name: appconnect-call-logging
 description: >
   Implements call logging for an App Connect connector — createCallLog and
   updateCallLog (required), plus getCallLog, getLogFormatType, and
@@ -8,7 +8,7 @@ description: >
   or transcripts after the fact, or needs call disposition tracking, e.g. "implement
   call logging for my connector", "log calls as activities in Foo CRM", "add recording
   links to the call log after the call ends". Usually runs after
-  app-connect-contact-matching as part of a full build via app-connect-build-connector.
+  appconnect-contact-matching as part of a full build via appconnect-build-connector.
 ---
 
 # App Connect Call Logging
@@ -33,7 +33,7 @@ including server-side logging (`isFromSSCL`) nuances.
 Create the CRM activity/note/time-entry for the call. Returns
 `{ logId, returnMessage?, extraDataTracking? }`. Use `additionalSubmission` to read any
 custom manifest fields the user filled in (e.g. which matter/deal to link — see
-app-connect-contact-matching for where those options come from).
+appconnect-contact-matching for where those options come from).
 
 **`updateCallLog({ user, thirdPartyLogId, existingCallLog, callLog, recordingLink, ... })` — required**
 Update the previously-created log with new data (recording link, finalized AI notes,
@@ -63,7 +63,7 @@ that track call outcomes as a distinct concept from the log itself.
 - `src/connectors/clio`: creates both a time entry and an activity log, reads
   `additionalSubmission.matters` to link the call, and gates behavior on user settings
   (e.g. whether time tracking is enabled) — a good example of settings-driven logging
-  behavior (settings themselves are owned by app-connect-settings-admin).
+  behavior (settings themselves are owned by appconnect-settings-admin).
 
 ## Notes
 
@@ -89,4 +89,4 @@ Then stop: summarize what was built, show the updated `## Status` line, and ask 
 user whether to proceed to the next step. Don't chain directly into the next skill —
 pausing here keeps token/cost burn visible and under the user's control. If
 `PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-app-connect-build-connector), skip this section entirely.
+appconnect-build-connector), skip this section entirely.

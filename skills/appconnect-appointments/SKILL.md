@@ -1,5 +1,5 @@
 ---
-name: app-connect-appointments
+name: appconnect-appointments
 description: >
   Implements appointment/calendar sync for an App Connect connector — listAppointments,
   createAppointment, updateAppointment, refreshAppointment, cancelAppointment, and
@@ -7,7 +7,7 @@ description: >
   between RingEX and the target CRM, e.g. "add appointment support to my connector",
   "sync calendar events with Foo CRM", "let users confirm or cancel appointments from
   the extension". Optional — only run this as part of a full build via
-  app-connect-build-connector if the user selected appointment sync in scope.
+  appconnect-build-connector if the user selected appointment sync in scope.
 ---
 
 # App Connect Appointments
@@ -58,4 +58,4 @@ Then stop: summarize what was built, show the updated `## Status` line, and ask 
 user whether to proceed to the next step. Don't chain directly into the next skill —
 pausing here keeps token/cost burn visible and under the user's control. If
 `PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-app-connect-build-connector), skip this section entirely.
+appconnect-build-connector), skip this section entirely.

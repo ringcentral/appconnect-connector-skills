@@ -1,5 +1,5 @@
 ---
-name: app-connect-build-connector
+name: appconnect-build-connector
 description: >
   Orchestrates end-to-end creation of a new RingCentral App Connect CRM connector as a
   standalone code connector, one step at a time, pausing for user confirmation between
@@ -23,7 +23,7 @@ and not to silently chain the whole build in one pass.
 
 ## Scope
 
-This orchestrator only builds **standalone code connectors** — see app-connect-setup's
+This orchestrator only builds **standalone code connectors** — see appconnect-setup's
 own disclaimer. If the user wants a declarative proxy connector (predictable REST
 endpoints, no custom logic), point them at `docs/developers/proxy-connector.md` in the
 App Connect repo instead of running this skill.
@@ -64,9 +64,9 @@ Skipping: appointments, custom settings, server-side logging, call disposition
 Get explicit confirmation before proceeding — this determines both which skills get
 invoked and what gets seeded into `PROGRESS.md` in Step 3.
 
-## Step 3: Run app-connect-setup, then seed PROGRESS.md
+## Step 3: Run appconnect-setup, then seed PROGRESS.md
 
-Invoke **app-connect-setup** first — it's the only skill that runs before the project
+Invoke **appconnect-setup** first — it's the only skill that runs before the project
 directory exists, so `PROGRESS.md` can't be created any earlier than this.
 
 Once setup completes, create `PROGRESS.md` in the project root, seeded from the plan
@@ -78,19 +78,19 @@ confirmed in Step 2:
 Last updated: <date>
 
 ## Status
-Ready for 'app-connect-auth' step
+Ready for 'appconnect-auth' step
 
 ## Plan
-- [x] app-connect-setup
-- [ ] app-connect-auth
-- [ ] app-connect-contact-matching
-- [ ] app-connect-call-logging
-- [ ] app-connect-sms-logging (skipped — not in scope)
-- [ ] app-connect-appointments (skipped — not in scope)
-- [ ] app-connect-settings-admin (skipped — not in scope)
+- [x] appconnect-setup
+- [ ] appconnect-auth
+- [ ] appconnect-contact-matching
+- [ ] appconnect-call-logging
+- [ ] appconnect-sms-logging (skipped — not in scope)
+- [ ] appconnect-appointments (skipped — not in scope)
+- [ ] appconnect-settings-admin (skipped — not in scope)
 
 ## Completed steps
-### app-connect-setup — <date>
+### appconnect-setup — <date>
 <one-line summary of what setup produced — project dir, key decisions>
 
 ## Issues
@@ -110,13 +110,13 @@ not to rewrite the file by hand.
 Invoke the remaining skills strictly in this order, skipping any whose scope wasn't
 selected:
 
-1. app-connect-auth
-2. app-connect-contact-matching
-3. app-connect-call-logging
-4. app-connect-sms-logging — only if selected
-5. app-connect-appointments — only if selected
-6. app-connect-settings-admin — only if selected, or if dynamic managed-auth options
-   were configured during app-connect-auth
+1. appconnect-auth
+2. appconnect-contact-matching
+3. appconnect-call-logging
+4. appconnect-sms-logging — only if selected
+5. appconnect-appointments — only if selected
+6. appconnect-settings-admin — only if selected, or if dynamic managed-auth options
+   were configured during appconnect-auth
 
 After each skill finishes, it will have updated `PROGRESS.md`'s `## Status` line and
 `## Plan` checklist itself. Read the file, then:

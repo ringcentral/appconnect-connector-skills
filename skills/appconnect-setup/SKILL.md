@@ -1,5 +1,5 @@
 ---
-name: app-connect-setup
+name: appconnect-setup
 description: >
   Scaffolds a new, standalone App Connect code-connector project using the
   `@app-connect/cli` template: derives the project name from the target CRM, handles
@@ -7,7 +7,7 @@ description: >
   and prepares the local `.env`. Use when the user is starting a brand-new App Connect
   connector and needs the initial project structure in place, or says things like "set
   up the project for my new connector", "scaffold the Foo connector", "get my dev
-  environment ready for App Connect". Usually invoked by app-connect-build-connector as
+  environment ready for App Connect". Usually invoked by appconnect-build-connector as
   the first step of a build, but can run standalone if the user just wants the skeleton.
 ---
 
@@ -40,15 +40,15 @@ skill.
 Ask only for the target CRM/platform name (e.g. "Zendesk"). Derive from it:
 
 - **Connector key**: camelCase, e.g. `zendesk` — used in code and manifest.
-- **Project/directory name**: `app-connect-<crm>-connector` (kebab-case), e.g.
-  `app-connect-zendesk-connector`.
+- **Project/directory name**: `appconnect-<crm>-connector` (kebab-case), e.g.
+  `appconnect-zendesk-connector`.
 
 Don't ask for a bundled-vs-standalone choice — this skill is standalone-only (see
 Scope above).
 
 ## Step 2: Handle name/directory collisions
 
-Before scaffolding, check whether `app-connect-<crm>-connector` already exists in the
+Before scaffolding, check whether `appconnect-<crm>-connector` already exists in the
 current working directory's parent (or wherever new projects get created).
 
 If it exists:
@@ -60,7 +60,7 @@ If it exists:
    - **Overwrite and start over** — only if they confirm the existing directory is
      abandoned/stale work they're fine losing.
    - **Use an alternative unique name** — suggest the pattern
-     `app-connect-<crm>-connector-2` (incrementing further if that's also taken).
+     `appconnect-<crm>-connector-2` (incrementing further if that's also taken).
 
 Don't guess silently in either direction — a wrong guess here means scaffolding on top
 of (or discarding) someone else's work.
@@ -132,7 +132,7 @@ Then stop: summarize what was built, show the updated `## Status` line, and ask 
 user whether to proceed to the next step. Don't chain directly into the next skill —
 pausing here keeps token/cost burn visible and under the user's control. If
 `PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-app-connect-build-connector), skip this section entirely — but if you're the one that
-just scaffolded the project (this is app-connect-setup) and the orchestrator handed you
+appconnect-build-connector), skip this section entirely — but if you're the one that
+just scaffolded the project (this is appconnect-setup) and the orchestrator handed you
 a confirmed plan, that plan is what seeds `PROGRESS.md` in the first place — see
-app-connect-build-connector's own Step 3.
+appconnect-build-connector's own Step 3.

@@ -1,5 +1,5 @@
 ---
-name: app-connect-settings-admin
+name: appconnect-settings-admin
 description: >
   Implements custom user/admin settings and server-side (admin-level) call logging for
   an App Connect connector — manifest settings sections, onUpdateUserSettings,
@@ -9,7 +9,7 @@ description: >
   or a searchable admin-managed auth field, e.g. "add a setting to toggle X", "let admins
   turn on server-side logging for the whole team", "make the dealer ID field searchable
   for admins". Optional — only run this as part of a full build via
-  app-connect-build-connector if the user selected these features in scope.
+  appconnect-build-connector if the user selected these features in scope.
 ---
 
 # App Connect Settings & Admin Features
@@ -45,7 +45,7 @@ per-user:
 
 ## Dynamic managed-auth options
 
-If app-connect-auth set up a managed API-key field with `managedFieldType: "dynamic"`
+If appconnect-auth set up a managed API-key field with `managedFieldType: "dynamic"`
 (user-scoped managed values that need to be looked up rather than typed, e.g. picking
 from a list of dealer IDs), implement:
 
@@ -81,4 +81,4 @@ Then stop: summarize what was built, show the updated `## Status` line, and ask 
 user whether to proceed to the next step. Don't chain directly into the next skill —
 pausing here keeps token/cost burn visible and under the user's control. If
 `PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-app-connect-build-connector), skip this section entirely.
+appconnect-build-connector), skip this section entirely.

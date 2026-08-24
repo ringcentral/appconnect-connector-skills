@@ -7,14 +7,14 @@ A Claude Code / Cowork plugin that helps build [RingCentral App Connect](https:/
 One orchestrator skill sequences seven feature-area skills:
 
 ```
-app-connect-build-connector      (orchestrator — start here)
-├── app-connect-setup            project scaffold, deps, manifest registration
-├── app-connect-auth             auth type, env vars, auth interfaces
-├── app-connect-contact-matching findContact / findContactWithName / createContact
-├── app-connect-call-logging     createCallLog / updateCallLog / getCallLog / getLogFormatType / upsertCallDisposition
-├── app-connect-sms-logging      createMessageLog / updateMessageLog
-├── app-connect-appointments     appointment CRUD interfaces
-└── app-connect-settings-admin   custom settings, server-side logging, managed auth options
+appconnect-build-connector      (orchestrator — start here)
+├── appconnect-setup            project scaffold, deps, manifest registration
+├── appconnect-auth             auth type, env vars, auth interfaces
+├── appconnect-contact-matching findContact / findContactWithName / createContact
+├── appconnect-call-logging     createCallLog / updateCallLog / getCallLog / getLogFormatType / upsertCallDisposition
+├── appconnect-sms-logging      createMessageLog / updateMessageLog
+├── appconnect-appointments     appointment CRUD interfaces
+└── appconnect-settings-admin   custom settings, server-side logging, managed auth options
 ```
 
 The orchestrator interviews the user once (connector name, target CRM, auth type, which optional features are in scope), confirms a plan, then walks through the relevant sub-skills in order. Each sub-skill is self-contained and can also be invoked directly if the user only needs help with one piece (e.g. "add SMS logging to my Foo connector").

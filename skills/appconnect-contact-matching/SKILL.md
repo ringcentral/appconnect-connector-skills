@@ -1,5 +1,5 @@
 ---
-name: app-connect-contact-matching
+name: appconnect-contact-matching
 description: >
   Implements contact lookup for an App Connect connector — findContact (required),
   and optionally findContactWithName and createContact — including the
@@ -7,8 +7,8 @@ description: >
   (deals, matters, opportunities, etc). Use when the user needs phone-number-to-contact
   matching, contact search by name, or contact creation from an unknown number, e.g.
   "implement findContact for my connector", "how do I look up contacts by phone", "link
-  calls to the matter/deal a contact belongs to". Usually runs after app-connect-auth as
-  part of a full build via app-connect-build-connector.
+  calls to the matter/deal a contact belongs to". Usually runs after appconnect-auth as
+  part of a full build via appconnect-build-connector.
 ---
 
 # App Connect Contact Matching
@@ -39,7 +39,7 @@ parameter, and if so, implement the search loop.
 ### Probe empirically, once auth works
 
 Don't guess exact-vs-fuzzy from the API docs alone — confirm it against the real API,
-right after app-connect-auth produces a working `authHeader`/`getUserInfo`, before
+right after appconnect-auth produces a working `authHeader`/`getUserInfo`, before
 writing real `findContact` logic:
 
 1. **Create one test contact directly in the CRM** with a phone number in whatever
@@ -140,7 +140,7 @@ contact using `{ const: id, title: displayName, description?, status? }` entries
 the corresponding manifest field `contactDependent: true` (or `contactTypeDependent:
 true` if the available options vary by contact type) so the call-logging UI renders them
 as a picker. The user's selection comes back to `createCallLog` as
-`additionalSubmission` — that wiring belongs to app-connect-call-logging, but the data
+`additionalSubmission` — that wiring belongs to appconnect-call-logging, but the data
 originates here. See `docs/developers/associating-records.md` in the App Connect repo
 for the full contract.
 
@@ -181,4 +181,4 @@ Then stop: summarize what was built, show the updated `## Status` line, and ask 
 user whether to proceed to the next step. Don't chain directly into the next skill —
 pausing here keeps token/cost burn visible and under the user's control. If
 `PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-app-connect-build-connector), skip this section entirely.
+appconnect-build-connector), skip this section entirely.

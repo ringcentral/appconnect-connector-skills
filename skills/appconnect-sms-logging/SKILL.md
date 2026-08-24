@@ -1,12 +1,12 @@
 ---
-name: app-connect-sms-logging
+name: appconnect-sms-logging
 description: >
   Implements SMS/message logging for an App Connect connector — createMessageLog and
   updateMessageLog. Use when the user needs text messages (or fax/voicemail) written to
   the CRM as notes/activities, grouped by conversation, e.g. "add SMS logging to my
   connector", "log text messages to the CRM", "group texts by conversation like the call
   logging does". Optional — only run this as part of a full build via
-  app-connect-build-connector if the user selected SMS logging in scope.
+  appconnect-build-connector if the user selected SMS logging in scope.
 ---
 
 # App Connect SMS/Message Logging
@@ -36,7 +36,7 @@ Append a new message to an existing log for the same conversation/day group.
 
 - Contact-dependent custom fields (e.g. linking a text thread to a deal) use the same
   `additionalInfo` / manifest `const` pattern as call logging — see
-  app-connect-contact-matching for where those options originate.
+  appconnect-contact-matching for where those options originate.
 - Confirm exact field names against `docs/developers/interfaces/createMessageLog.md` and
   `updateMessageLog.md` before implementing.
 - If the target CRM has a natural "conversation" or "thread" concept, prefer mapping
@@ -60,4 +60,4 @@ Then stop: summarize what was built, show the updated `## Status` line, and ask 
 user whether to proceed to the next step. Don't chain directly into the next skill —
 pausing here keeps token/cost burn visible and under the user's control. If
 `PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-app-connect-build-connector), skip this section entirely.
+appconnect-build-connector), skip this section entirely.

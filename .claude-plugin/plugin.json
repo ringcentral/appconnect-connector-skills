@@ -1,5 +1,5 @@
 {
-  "name": "app-connect-connector-skills",
+  "name": "appconnect-connector-skills",
   "version": "0.1.0",
   "description": "Skills for scaffolding and building RingCentral App Connect CRM connectors end-to-end: project setup, auth, and per-feature-area interface implementation.",
   "author": {

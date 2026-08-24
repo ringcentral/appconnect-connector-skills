@@ -1,5 +1,5 @@
 ---
-name: app-connect-auth
+name: appconnect-auth
 description: >
   Implements authentication for a standalone App Connect code connector — starting from
   the target CRM's OpenAPI spec (or, failing that, docs/direct questions) to determine
@@ -10,7 +10,7 @@ description: >
   test. Use when the user needs to wire up login/OAuth/API-key auth for a connector,
   says things like "set up auth for my connector", "add OAuth to Foo", "the CRM uses an
   API key, how do I collect that", or "make this admin-managed". Usually run right after
-  app-connect-setup as part of a full build via app-connect-build-connector.
+  appconnect-setup as part of a full build via appconnect-build-connector.
 ---
 
 # App Connect Auth
@@ -72,7 +72,7 @@ Once the auth type is known, confirm (don't assume):
 As soon as concrete secrets are needed (OAuth client id/secret, or a static API
 key/token used for local testing), create or update the project's `.env` file with
 them as environment variables — never hardcode them in connector source. This is the
-same `.env` app-connect-setup already git-ignored and stubbed out; this step is where
+same `.env` appconnect-setup already git-ignored and stubbed out; this step is where
 it actually gets filled in.
 
 - Naming convention should match whatever the target repo already uses for other
@@ -80,7 +80,7 @@ it actually gets filled in.
   inventing a new convention) — historically this looks like
   `<CONNECTOR>_CLIENT_ID` / `<CONNECTOR>_CLIENT_SECRET` / `<CONNECTOR>_ACCESS_TOKEN_URI` /
   `<CONNECTOR>_REDIRECT_URI` for OAuth.
-- Confirm `.env` is git-ignored (app-connect-setup should have already handled this —
+- Confirm `.env` is git-ignored (appconnect-setup should have already handled this —
   double check rather than assume) but present locally so auth can actually be
   exercised end-to-end during development.
 - This local `.env` is separate from the deployed-secrets configuration described in
@@ -95,7 +95,7 @@ redirectUri, scope) using the values pulled from the spec/`.env` in the steps ab
 For API key, build `auth.apiKey.page.content[]` describing each login field. For
 admin-managed fields, mark them `managed: true` with `managedScope: "account"` or
 `"user"`, and `managedFieldType: "input"` or `"dynamic"` — dynamic managed fields need
-`getManagedAuthOptions` (see app-connect-settings-admin, which owns that interface) to
+`getManagedAuthOptions` (see appconnect-settings-admin, which owns that interface) to
 supply the searchable choices. Verify current field names against
 `docs/developers/manifest.md` before writing — auth manifest schema is one of the more
 detail-sensitive parts of the platform.
@@ -205,4 +205,4 @@ Then stop: summarize what was built, show the updated `## Status` line, and ask 
 user whether to proceed to the next step. Don't chain directly into the next skill —
 pausing here keeps token/cost burn visible and under the user's control. If
 `PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-app-connect-build-connector), skip this section entirely.
+appconnect-build-connector), skip this section entirely.
