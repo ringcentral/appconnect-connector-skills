@@ -1,66 +1,113 @@
 ---
 name: app-connect-setup
 description: >
-  Scaffolds a new RingCentral App Connect connector project: installs dependencies,
-  creates the connector directory/entry file, registers a skeleton entry in
-  manifest.json, and prepares local dev (env file, HTTPS tunnel for OAuth testing).
-  Use when the user is starting a brand-new App Connect connector and needs the initial
-  project structure in place, or says things like "set up the project for my new
-  connector", "scaffold the Foo connector", "get my dev environment ready for App
-  Connect". Usually invoked by app-connect-build-connector as the first step of a build,
-  but can run standalone if the user just wants the skeleton.
+  Scaffolds a new, standalone App Connect code-connector project using the
+  `@app-connect/cli` template: derives the project name from the target CRM, handles
+  directory/name collisions, initializes git and a GitHub repo, installs dependencies,
+  and prepares the local `.env`. Use when the user is starting a brand-new App Connect
+  connector and needs the initial project structure in place, or says things like "set
+  up the project for my new connector", "scaffold the Foo connector", "get my dev
+  environment ready for App Connect". Usually invoked by app-connect-build-connector as
+  the first step of a build, but can run standalone if the user just wants the skeleton.
 ---
 
 # App Connect Setup
 
 Get a new connector from zero to "runs locally and can be pointed at from a Developer
 Console profile." Don't implement any real interface logic here — that's the job of the
-auth/contact-matching/call-logging/etc. skills. This skill produces stubs.
+auth/contact-matching/call-logging/etc. skills. This skill produces the scaffold only.
 
-## Step 1: Gather basics
+## Scope
 
-- Connector key (kebab/camelCase identifier used in code and manifest, e.g. `zendesk`)
-- Display name shown to users (e.g. "Zendesk")
-- Is this connector being added inside a checkout of `rc-unified-crm-extension`
-  (bundled connector), or as a standalone project using the App Connect CLI/template?
-  Ask if it's not obvious from the current working directory.
+This skill only builds **standalone, code connectors**:
 
-## Step 2: Scaffold
+- **Standalone**: its own project/repo created from the `@app-connect/cli` template —
+  never a connector bundled inside a checkout of `rc-unified-crm-extension` itself. Per
+  this project's own rules, the `rc-unified-crm-extension` source is never edited.
+- **Code connector**: a real Node.js/Express server implementing the connector
+  interfaces in TypeScript — not a **proxy connector** (a pure `proxyConfig` JSON
+  definition with no server, configured entirely in the Developer Console).
 
-**If working inside the extension repo** (bundled connector):
-- Create `src/connectors/<name>/index.ts` with stub exports for the required interfaces
-  (`getAuthType`, `getUserInfo`, `findContact`, `createCallLog`, `updateCallLog`, plus
-  whichever auth function the chosen auth type needs) that return clearly-marked
-  "not implemented" responses — the later skills fill these in for real.
-- Add a corresponding entry under `platforms` in `src/connectors/manifest.json` with the
-  minimum required fields (`name`, `displayName`, `auth.type`, `environment.type`).
-  Confirm the exact current manifest schema against `docs/developers/manifest.md` in
-  that repo before writing it — the schema can gain fields over time.
+**Disclaimer:** this skill (and the auth/contact-matching/call-logging skills it hands
+off to) does not currently support proxy connectors. If the user wants a proxy
+connector — likely a good fit if the target CRM has simple, predictable REST endpoints
+and no need for custom retry/token-refresh/multi-call logic — point them at
+`docs/developers/proxy-connector.md` in the App Connect repo instead of running this
+skill.
 
-**If standalone**: check whether the App Connect CLI/template referenced in
-`docs/developers/getting-started.md` is still the recommended path (verify against the
-live doc rather than assuming — CLIs change), and follow it. At minimum this means
-Node.js installed, dependencies installed, an Express-style entry point, and a
-`src/connectors/<name>.ts`-equivalent file with the same stub exports as above.
+## Step 1: Get the CRM name
 
-## Step 3: Local dev environment
+Ask only for the target CRM/platform name (e.g. "Zendesk"). Derive from it:
 
-- Copy the repo's `.env.test` (or equivalent) to `.env` and note which variables the
-  chosen auth type will need — the auth skill fills in the actual values, this step just
-  makes sure the file exists so the auth skill isn't also doing setup work.
-- If the auth type is OAuth, flag that local testing needs an HTTPS tunnel (ngrok or
-  similar) since OAuth redirect URIs generally can't point at plain `localhost`. Don't
-  set the tunnel up automatically (it requires an interactive login/account) — just tell
-  the user it's needed and point them at whichever tool the repo's docs recommend.
-- Confirm whether a Developer Console profile (CRM URL, auth type, server URL) needs to
-  be created for this connector to be testable end-to-end, and remind the user this is a
-  manual step outside the codebase.
+- **Connector key**: camelCase, e.g. `zendesk` — used in code and manifest.
+- **Project/directory name**: `app-connect-<crm>-connector` (kebab-case), e.g.
+  `app-connect-zendesk-connector`.
 
-## Step 4: Hand off
+Don't ask for a bundled-vs-standalone choice — this skill is standalone-only (see
+Scope above).
 
-Report what was created (files + manifest entry), and confirm the connector key and
-auth type before the auth skill runs — those two decisions are load-bearing for
-everything downstream.
+## Step 2: Handle name/directory collisions
+
+Before scaffolding, check whether `app-connect-<crm>-connector` already exists in the
+current working directory's parent (or wherever new projects get created).
+
+If it exists:
+
+1. Inspect the existing directory (package.json name/description, README, git remote,
+   `src/connectors/*` contents) to figure out whether it's a prior/parallel attempt at
+   this same connector, or something unrelated that happens to collide.
+2. Tell the user what you found, then ask them to choose:
+   - **Overwrite and start over** — only if they confirm the existing directory is
+     abandoned/stale work they're fine losing.
+   - **Use an alternative unique name** — suggest the pattern
+     `app-connect-<crm>-connector-2` (incrementing further if that's also taken).
+
+Don't guess silently in either direction — a wrong guess here means scaffolding on top
+of (or discarding) someone else's work.
+
+## Step 3: Scaffold from the template
+
+Confirm the CLI/template flow is still current against `docs/developers/getting-started.md`
+in the App Connect repo before running commands — CLIs change over time. As of that doc:
+
+```bash
+npx @app-connect/cli init <project-name>
+cd <project-name>
+npm install
+```
+
+Default to **npm** as the package manager unless the user says otherwise.
+
+Verify the generated project's Node.js version requirement against the live
+`getting-started.md` prerequisites rather than assuming a fixed version — check it with
+`node -v` and flag a mismatch instead of hardcoding an expected version in this skill.
+
+## Step 4: Local dev hygiene
+
+- Confirm/add a `.gitignore` covering `node_modules/`, `.env`, build output (e.g.
+  `dist/`), and `.DS_Store` — the template should already ignore most of these, but
+  verify rather than assume.
+- Create `.env` from the template's `.env.test` (`cp .env.test .env`, or
+  `Copy-Item .env.test .env` on Windows). Leave the actual values for the auth skill to
+  fill in — this step just makes sure the file exists and is already git-ignored. This
+  local `.env` is distinct from the deployed-secrets configuration described in
+  `docs/developers/deploy.md` (that covers env vars for the App Connect *server*
+  deployment, not a connector project's local dev secrets) — don't conflate the two.
+- Write a short starter README (project name, one-line description, how to run
+  `npm run dev`) if the template doesn't already include one worth keeping.
+- Initialize git if not already initialized by the CLI, and make an initial commit.
+- If the user has a GitHub repo URL for this project, add it as the `origin` remote
+  (don't push automatically — confirm with the user first).
+
+## Step 5: Hand off
+
+Report what was created (directory, files, initial commit) and confirm the connector
+key before the auth skill runs — that decision is load-bearing for everything
+downstream. Remind the user that a Developer Console connector profile (CRM name, auth
+type, server URL) still needs to be created manually, and that OAuth-based connectors
+will additionally need an HTTPS tunnel (ngrok or similar, per
+`docs/developers/getting-started.md`) for local testing since redirect URIs generally
+can't point at plain `localhost`.
 
 ## Notes
 
