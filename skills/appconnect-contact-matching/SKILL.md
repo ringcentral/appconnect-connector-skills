@@ -41,21 +41,38 @@ parameter, and if so, implement the search loop.
 
 Don't guess exact-vs-fuzzy from the API docs alone — confirm it against the real API,
 right after appconnect-auth produces a working `authHeader`/`getUserInfo`, before
-writing real `findContact` logic:
+writing real `findContact` logic.
 
-1. **Create one test contact directly in the CRM** with a phone number in whatever
-   format the CRM's own UI naturally produces (its native/default format) — either
-   through the CRM's web UI, or with a one-off authenticated API call if that's faster.
-   Record the exact string you entered.
-2. **Query the CRM's contact-search endpoint directly** (the same endpoint `findContact`
-   will call) with several different representations of that same number: E.164
-   (`+15105551234`), digits-only (`5105551234` / `15105551234`), the CRM's native format
-   from step 1 if different, and one or two common local formats
-   (`(510) 555-1234`, `510-555-1234`, `510.555.1234`).
-3. **Compare results.** If only the exact string used to create the contact returns a
+Drive the probe through the connector's own callbacks rather than ad-hoc curl/UI steps
+where possible — it doubles as an early smoke test of `createContact` and the code isn't
+wasted even if contact creation ends up out of scope for the final UI:
+
+1. **Implement a minimal `createContact` first** (see Interfaces below), before
+   finalizing `findContact`. Build it now purely to drive this probe if it needs to —
+   even a version that's never wired into the manifest is worth having for this step.
+   - If the target API genuinely has no contact-creation endpoint, fall back to creating
+     the test contact directly in the CRM's web UI or with a one-off authenticated API
+     call instead. Record the exact string you entered either way.
+2. **Call the real `createContact` callback** with a phone number expressed in a format
+   you fully control and that's unlikely to match anything the CRM's own auto-formatting
+   would produce — the raw E.164 string (`+15105551234`) or digits-only
+   (`15105551234`) both work well. Controlling the exact stored string matters: it
+   removes any ambiguity about whether a later mismatch comes from the CRM's own storage
+   normalization or from its search behavior.
+3. **Query the CRM's contact-search endpoint** (the same one `findContact` will call —
+   call `findContact` directly if a rough first draft already exists, otherwise hit the
+   endpoint one-off) with several different representations of that same number: the
+   exact string just submitted, E.164 (`+15105551234`), digits-only (`5105551234` /
+   `15105551234`), and one or two common local formats (`(510) 555-1234`,
+   `510-555-1234`, `510.555.1234`).
+4. **Compare results.** If only the exact string used to create the contact returns a
    match, the API does strict exact-match search and needs the alternate-format loop
-   below. If the E.164 or digits-only query also matches regardless of storage format,
-   the API normalizes/fuzzy-matches internally and the loop isn't required.
+   below. If a differently-formatted query also matches, the API normalizes/fuzzy-matches
+   internally and the loop isn't required.
+5. **Clean up.** If the API supports deleting/archiving the probe contact, do so once the
+   comparison is done so a throwaway test record doesn't linger in the user's CRM. If
+   deletion isn't available (or wasn't implemented), tell the user a test contact remains
+   and where to find it.
 
 Report the result to the user before proceeding — it determines which of the two
 patterns below `findContact` should follow.
@@ -131,7 +148,10 @@ the manifest sets `page.useContactSearch: true`.
 
 **`createContact({ user, authHeader, phoneNumber, newContactName, ... })` — optional**
 Creates a new contact in the target CRM for a previously-unmatched number, invoked when
-the user picks the "create new contact" option surfaced by `findContact`.
+the user picks the "create new contact" option surfaced by `findContact`. Even when this
+ends up out of scope for the final connector's UI, build a minimal version of it first —
+the empirical probe above uses it to create a controlled test contact before `findContact`
+is finalized.
 
 ## Associating calls with related records
 

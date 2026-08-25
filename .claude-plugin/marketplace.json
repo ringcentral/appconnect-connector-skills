@@ -7,7 +7,7 @@
     {
       "name": "appconnect-connector-skills",
       "source": "./",
-      "description": "Skills for scaffolding and building RingCentral App Connect CRM connectors end-to-end: project setup, auth, local testing against a live client, and per-feature-area interface implementation."
+      "description": "Skills for scaffolding and building RingCentral App Connect CRM connectors end-to-end: project setup, auth, local testing against a live client, per-feature-area interface implementation, and final deploy-target cleanup."
     }
   ]
 }

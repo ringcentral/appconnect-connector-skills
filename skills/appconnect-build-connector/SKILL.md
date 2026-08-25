@@ -9,10 +9,10 @@ description: >
   me create a connector for our internal ticketing system", "scaffold a new App Connect
   adapter". This is the entry point: it interviews the user once, then sequences the
   setup, auth, local-testing, and per-feature interface skills in the right order,
-  tracking progress in PROGRESS.md. Do not use this for tweaking one piece of an
-  existing, already-scaffolded connector (route directly to the relevant feature skill
-  instead — auth, local-testing, contact-matching, call-logging, sms-logging,
-  appointments, or settings-admin).
+  finishing with appconnect-deploy, and tracking progress in PROGRESS.md. Do not use this
+  for tweaking one piece of an existing, already-scaffolded connector (route directly to
+  the relevant feature skill instead — auth, local-testing, contact-matching,
+  call-logging, sms-logging, appointments, settings-admin, or deploy).
 ---
 
 # App Connect Connector Builder (Orchestrator)
@@ -129,6 +129,7 @@ Ready for 'appconnect-auth' step
 - [ ] appconnect-sms-logging (skipped — not in scope)
 - [ ] appconnect-appointments (skipped — not in scope)
 - [ ] appconnect-settings-admin (skipped — not in scope)
+- [ ] appconnect-deploy
 
 ## Completed steps
 ### appconnect-setup — <date>
@@ -160,6 +161,8 @@ selected:
 6. appconnect-appointments — only if selected
 7. appconnect-settings-admin — only if selected, or if dynamic managed-auth options
    were configured during appconnect-auth
+8. appconnect-deploy — always last, regardless of which optional features were selected;
+   deploy target is independent of interface scope
 
 After each skill finishes, it will have updated `PROGRESS.md`'s `## Status` line and
 `## Plan` checklist itself. Read the file, then:
