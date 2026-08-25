@@ -211,6 +211,54 @@ section. For `selectable`/`dynamic`, cross-check the hosted regional-services do
 manifest's environment config and `getOauthInfo`'s `hostname`-based branching (Step 6)
 agree with each other.
 
+### Pre-flight checklist — verify before handing off to appconnect-local-testing
+
+The manifest gets cached twice — once in-memory server-side (loaded via `require()` at
+dev-server startup) and once client-side in the extension's `chrome.storage.local`
+(fetched once when the manifest URL is submitted in Developer Settings, never
+auto-refetched). That means every manifest mistake discovered during
+`appconnect-local-testing` costs a full loop — edit `manifest.json` → restart the dev
+server → resubmit the manifest URL in the extension → retest — often 20+ minutes to even
+observe the failure, let alone fix it. Get these right in this pass instead of
+discovering them one at a time later:
+
+- **Top-level `redirectUri` matches the nested one.** `AppConnectManifest.redirectUri`
+  (top level) is a separate field from `platforms[x].auth.oauth.redirectUri` (nested).
+  The extension's OAuth-completion polling (`sw.js`, `chrome.alarms.onAlarm`) only reads
+  the top-level field. Miss it and the OAuth popup hangs on "Loading…" forever with no
+  error anywhere. Always set both together.
+- **Confirm the target CRM's OAuth app supports the standard Authorization Code grant
+  without PKCE.** App Connect's OAuth flow doesn't support PKCE today (support is
+  planned but not yet available). Every CRM's developer console labels this differently
+  — Zendesk calls it "Confidential" vs "Public," others use different terms entirely —
+  so don't hunt for a specific label. Instead, when the user is creating the OAuth app,
+  confirm directly that it's set up for standard Authorization Code with a client secret
+  (a "confidential client" in OAuth spec terms), and steer away from any option
+  described as public-client, native-app, or PKCE-only. Getting this wrong produces a
+  cryptic `invalid_request` with nothing pointing at the grant type as the cause — flag
+  it *before* the OAuth app is created, not after the error shows up.
+- **`{hostname}` templating for tenant-specific URL fields.** For `dynamic`/subdomain
+  connectors (Step 3), a manifest URL field can use a literal `{hostname}` placeholder —
+  e.g. `authUrl: "https://{hostname}.zendesk.com/oauth/authorizations/new"` — substituted
+  at runtime with the tenant's subdomain. This is an established convention: the client
+  already does `.replace('{hostname}', hostname)` for `contactPageUrl`, `logPageUrl`, and
+  `callPopUrl` (`src/core/contact.js` lines 195/241/289, `src/core/log.js` line 134).
+  **Open question, not yet resolved:** this substitution is not applied where the client
+  builds the initial OAuth "authorize" popup URL (`src/popup.js` line 674, the generic
+  non-Pipedrive/non-Bullhorn branch) — it uses `platform.auth.oauth.authUrl` verbatim. If
+  you're building a `dynamic`-environment OAuth connector, confirm with engineering
+  whether `{hostname}` is actually substituted into `authUrl` before relying on it —
+  don't assume it works the same way it does for the contact/log/call-pop URLs.
+- **`embedUrls` sanity check.** Not part of the `auth` block, but belongs in this same
+  pass: `PlatformManifest.embedUrls: string[]` is the list of URL patterns where the
+  extension's `content.js` renders the App Connect badge at all. Without a correct entry
+  (or on a tab that doesn't match one), there's no way to even launch the auth flow — and
+  the symptom looks identical to a broken OAuth redirect, wasting debugging time in the
+  wrong place. Confirm it's set before moving on.
+
+Treat this as a hard gate, not a "write it once, fix it as errors surface" step —
+confirm all four points above before ever starting `appconnect-local-testing`.
+
 ## Step 6: Implement the interfaces
 
 Required for every connector:
