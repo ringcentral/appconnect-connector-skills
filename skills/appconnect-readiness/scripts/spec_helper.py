@@ -12,16 +12,16 @@ phase it's in.
 
 Usage:
     python3 spec_helper.py toc <spec-file>
-        Phase 1. Prints one line per operation: METHOD PATH operationId | tags | summary
+        Step 4. Prints one line per operation: METHOD PATH operationId | tags | summary
         Also prints a header line with total path count and detected spec format.
 
     python3 spec_helper.py security <spec-file>
-        Phase 4. Prints the security schemes / definitions block (OpenAPI 3
+        Step 7. Prints the security schemes / definitions block (OpenAPI 3
         components.securitySchemes, or Swagger 2 securityDefinitions), plus any
         top-level or operation-level `security` requirements referencing them.
 
     python3 spec_helper.py operation <spec-file> <METHOD> <path>
-        Phase 3. Prints the full resolved operation object for one method+path
+        Step 6. Prints the full resolved operation object for one method+path
         pair — parameters, requestBody/schema, responses, security — with all
         $ref pointers in that subtree resolved inline. This is the only command
         that should be run once a capability's candidate has been shortlisted;

@@ -42,9 +42,9 @@ comes from — get this right before touching the manifest:
   association.
 - **Account-wide, but not contact-specific** — the list varies by CRM account/tenant
   (often admin-configured), but is identical regardless of which contact/record the log
-  is linked to. Bullhorn's "Note type" (`noteActions`) is the canonical example: the list
-  differs account to account, but every user at a given account sees the same options no
-  matter which candidate or client they're logging against.
+  is linked to: every user at a given account sees the same options no matter which
+  contact or record they're logging against. See "Reference patterns" below for a
+  shipped example of this shape.
 
 **Don't conflate the last two.** "Varies by account" does not automatically mean "comes
 from `findContact`'s `additionalInfo`" — that mechanism exists specifically for values
@@ -115,15 +115,19 @@ nothing without `findContact` returning the corresponding `additionalInfo` under
 same `const`.
 
 Watch for `contactTypeDependent` cases: if the CRM has multiple contact-like entities
-(Bullhorn candidates vs. clients), the related-record type and its options may differ
-depending on which one was matched.
+(e.g. two distinct record types that both represent a person), the related-record type
+and its options may differ depending on which one was matched. See "Reference patterns"
+below for a shipped example of this shape.
 
 ## Reference patterns
 
 - `src/connectors/bullhorn`: `noteActions` field sourced from an account-wide cache
   (`settings/commentActionList`, 24h TTL) via `accountDataKey`/`accountDataProperty` —
-  the model for Step 1's account-wide case. Also branches contact type across
-  `candidateReference`/`clientContactReference`/`lead`, feeding `contactTypeDependent`
+  the model for Step 1's account-wide case (Bullhorn's "Note type" list is the
+  canonical example: it differs account to account, but is identical for every user at
+  a given account regardless of which contact they're logging against). Also branches
+  contact type across `candidateReference`/`clientContactReference`/`lead` (Bullhorn's
+  two contact-like entities, "candidates" and "clients"), feeding `contactTypeDependent`
   fields.
 - `src/connectors/clio`: `additionalInfo.matters` surfaced from `findContact`, consumed
   via a `contactDependent: true` manifest field — the model for Step 2's record

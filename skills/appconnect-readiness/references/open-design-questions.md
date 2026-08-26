@@ -6,10 +6,10 @@ If one becomes directly relevant during an assessment (e.g. the user asks to
 re-check just one capability), surface it to the user as a question rather than
 picking a default silently.
 
-1. **Live verification in v1** — should Phase 6 (making real test API calls against
+1. **Live verification in v1** — should Step 9 (making real test API calls against
    a sandbox account) ship now, or wait until there's evidence spec drift is common
    enough in practice to justify the extra complexity and credential handling? For
-   now, Phase 6 only runs when the user explicitly sets `live-verification: true`
+   now, Step 9 only runs when the user explicitly sets `live-verification: true`
    and has usable credentials — treat that as an opt-in experiment, not a proven
    default.
 2. **Partial re-runs** — should a user be able to say "re-check call logging only"

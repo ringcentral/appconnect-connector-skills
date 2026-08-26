@@ -1,6 +1,6 @@
 # Readiness report template
 
-This is the exact structure for `appconnect-readiness-<crm-key>.md` (Phase 7). Fill
+This is the exact structure for `appconnect-readiness-<crm-key>.md` (Step 10). Fill
 every section — if a section has nothing to say at the chosen depth level (e.g. `quick`
 skips deep verification), say so explicitly rather than omitting the heading, so a
 reader can tell "nothing found" apart from "not assessed at this depth."
@@ -58,7 +58,7 @@ recorded as `status: gap` with no spec_pointer, so a downstream skill doesn't
 waste time re-searching for something already confirmed absent)
 
 ## Gaps & Workarounds
-(explicit, concrete recommendations — see SKILL.md Phase 5)
+(explicit, concrete recommendations — see SKILL.md Step 8)
 
 ## Open Questions / Needs Manual Verification
 (anything spec-alone couldn't settle — rate limits not documented, behavior
@@ -76,7 +76,7 @@ that needs a live sandbox account to confirm, ambiguous pagination model, etc.)
 - **Capability Matrix rows**: include every capability that was in scope for this
   assessment (see the user's Section-3 elicitation answer), not just the required
   ones — an optional capability the user cared enough to ask about deserves a row
-  even if the depth level didn't reach full Phase 3 verification for it (mark
+  even if the depth level didn't reach full Step 6 verification for it (mark
   Confidence accordingly, e.g. "Not assessed at `quick` depth").
 - **Endpoint Reference Index**: this must be valid YAML on its own — a downstream
   skill may parse it programmatically rather than reading the prose above it. Don't

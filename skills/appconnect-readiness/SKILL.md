@@ -29,7 +29,7 @@ This skill only assesses. It does **not**:
 
 - Scaffold a project, write any connector code, or touch `PROGRESS.md`. If a connector
   project already exists for this CRM, the only thing this skill writes into it is a
-  copy of the report (see Phase 7) — never source files or manifest changes.
+  copy of the report (see Step 10) — never source files or manifest changes.
 - Make a final auth-type decision. It recommends, with rationale; the
   `appconnect-build-connector` interview decides.
 - Guarantee correctness beyond what the spec (and, optionally, a handful of live calls)
@@ -52,24 +52,24 @@ skip anything already answered in the conversation:
    tradeoff briefly (see Step 2) so the choice is informed, not arbitrary.
 4. **Capabilities to assess** — default to the full set in Step 3 below; let the user
    trim it if they already know they don't need something (e.g. "skip appointments").
-5. **Known auth preference**, if any — e.g. "we want OAuth" — so Phase 4 verifies a
+5. **Known auth preference**, if any — e.g. "we want OAuth" — so Step 7 verifies a
    stated preference rather than exploring blind.
 6. **Live-verification allowed?** — default no. Only relevant if they have sandbox/dev
-   credentials handy; see Phase 6.
+   credentials handy; see Step 9.
 
 ## Step 2: Depth levels — a hard cap, not a suggestion
 
 Cost scales fast with depth, so treat whichever level the user picked as a ceiling for
 this run, not a floor to exceed "just in case":
 
-- **quick**: Phase 3 (structural index) + Phase 4 (shortlist) + a one-line plausibility
+- **quick**: Step 4 (structural index) + Step 5 (shortlist) + a one-line plausibility
   judgment per capability. No deep schema reads. Minutes, cheap.
-- **standard** (default): adds Phase 5 (targeted deep verification), but scoped only to
+- **standard** (default): adds Step 6 (targeted deep verification), but scoped only to
   *required* capabilities — auth, `findContact`, `createCallLog`/`updateCallLog`.
-- **comprehensive**: adds Phase 5 for every selected capability (including optional
-  ones), and enables Phase 7 live verification if credentials are available.
+- **comprehensive**: adds Step 6 for every selected capability (including optional
+  ones), and enables Step 9 live verification if credentials are available.
 
-If Phase 3 reveals more than roughly 300 operations in the spec, stop and tell the user
+If Step 4 reveals more than roughly 300 operations in the spec, stop and tell the user
 the estimated cost of going past `quick` before proceeding — don't silently escalate.
 
 ## Step 3: The capability checklist
@@ -195,7 +195,7 @@ programmatically.
 working directory by default (a connector project may not exist yet). If a connector
 project *does* already exist for this CRM, offer to also copy it into that project as
 `docs/APPCONNECT_READINESS.md` — that's the conventional path other `appconnect-*`
-skills should eventually check for (see Step 12).
+skills should eventually check for (see the Non-goals reminder below).
 
 ## Step 11: Handoff summary
 
