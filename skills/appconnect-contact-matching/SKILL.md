@@ -2,16 +2,18 @@
 name: appconnect-contact-matching
 description: >
   Implements contact lookup for an App Connect connector — findContact (required),
-  and optionally findContactWithName and createContact — including the
+  plus optional findContactWithName and createContact — including the
   contact-dependent additional-info pattern used to link calls to related records
-  (deals, matters, opportunities, etc). Use when the user needs phone-number-to-contact
-  matching, contact search by name, or contact creation from an unknown number, e.g.
-  "implement findContact for my connector", "how do I look up contacts by phone", "link
-  calls to the matter/deal/opportunity a contact belongs to". Not for the custom-field
-  dropdowns or record-linking UI itself (that's appconnect-custom-fields) — this skill
-  only supplies the additional-info data those read. Usually runs after appconnect-auth
-  and appconnect-local-testing (once login is confirmed working from a real client) as
-  part of a full build via appconnect-build-connector.
+  (deals, matters, opportunities), and the call-pop URLs (contactPageUrl, and
+  fallbackContactPageUrl/enableFallbackContactPageUrl for no-match). Use when the user
+  needs phone-to-contact matching, contact search by name, contact creation from an
+  unknown number, or call-pop to open a fixed CRM page when no match is found, e.g.
+  "implement findContact for my connector", "how do I look up contacts by phone",
+  "link calls to the deal a contact belongs to", "what should call-pop do with no
+  matching contact". Not for custom-field dropdowns or record-linking UI
+  (appconnect-custom-fields) — this only supplies the additional-info data those read.
+  Usually runs after appconnect-auth and appconnect-local-testing, once login is
+  confirmed working from a real client, via appconnect-build-connector.
 ---
 
 # App Connect Contact Matching
@@ -186,14 +188,34 @@ delegate a fetch of the relevant hosted-docs page to a subagent and ask it to re
 only the condensed schema — these pages are large enough to blow the context budget if
 read directly inline.
 
-## Screen-pop / call-pop URL (`contactPageUrl`)
+## Screen-pop / call-pop URL (`contactPageUrl`, `fallbackContactPageUrl`)
 
 A user who just matched a caller to a CRM record will naturally want to click through to
-it — cover this alongside contact matching rather than leaving it undiscovered. Elicit it
-using the shared procedure in `../_shared/url-template-elicitation.md`, targeting the
-manifest's `contactPageUrl` field with tokens `{hostname}` (or the connector's actual
-dynamic-environment token), `{contactId}`, and `{contactType}` (if the CRM has multiple
-contact types).
+it — cover this alongside contact matching rather than leaving it undiscovered. Elicit
+`contactPageUrl` using the shared procedure in `../_shared/url-template-elicitation.md`,
+targeting tokens `{hostname}` (or the connector's actual dynamic-environment token),
+`{contactId}`, and `{contactType}` (if the CRM has multiple contact types).
+
+### Fallback URL when no contact matches
+
+`findContact` legitimately returns an empty `matchedContactInfo` array whenever a
+caller's number isn't in the CRM yet — there's no `contactId` to substitute into
+`contactPageUrl` in that case, so call-pop has nothing to open by default. Two manifest
+fields cover this: `enableFallbackContactPageUrl` (boolean, default `false`) turns the
+behavior on, and `fallbackContactPageUrl` is the fixed URL template call-pop opens
+instead. Set both together — enabling the flag without supplying the URL (or the
+reverse) leaves the feature half-wired.
+
+Ask the user whether they want call-pop to open something on an unmatched call. If yes,
+elicit `fallbackContactPageUrl` with the same procedure as `contactPageUrl` above, but
+suggest the CRM's own "create new contact" page as the default starting point — e.g.
+Zendesk's `https://{hostname}/agent/users/new` or HubSpot's
+`https://{hostname}/contacts/create` — since that lets the agent add the caller on the
+spot. This is only a suggestion, not a requirement: the user may point
+`fallbackContactPageUrl` at anything else entirely (a saved search, a team dashboard, an
+internal wiki page), since it's a fixed destination rather than a per-record deep link.
+Only `{hostname}` and custom setting tokens apply here — there's no matched record, so
+`{contactId}`/`{contactType}` won't resolve to anything.
 
 ## Reference patterns
 

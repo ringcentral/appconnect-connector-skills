@@ -4,17 +4,16 @@ description: >
   Determines and wires up custom fields on an App Connect connector's logging/creation
   pages (call log, message log, new-contact form) — a dropdown for note type, activity
   type, or outcome — and linking a call or message to a related record (matter, deal,
-  ticket). Covers the three field-value sources (static list, per-contact via
-  findContact's additionalInfo, or account-wide via an account-level cache) and the
-  manifest wiring (contactDependent, accountDataKey, accountDataProperty) that connects
-  them to additionalSubmission. Use when the user needs a category/disposition dropdown
-  on the call or message log, needs calls/messages linked to a matter/deal/ticket, or
-  asks things like "add a note-type dropdown to the call log", "link calls to the
-  ticket a contact belongs to". Not for implementing the logging itself (that's
-  appconnect-call-logging/appconnect-sms-logging) or contact lookup (that's
-  appconnect-contact-matching) — this skill only defines the fields those read. Usually
-  runs after appconnect-contact-matching and before
-  appconnect-call-logging/appconnect-sms-logging via appconnect-build-connector.
+  ticket). Covers the three field-value sources (static list, per-contact
+  additionalInfo, or account-wide cache) and the manifest wiring (contactDependent,
+  accountDataKey, accountDataProperty) that connects them to additionalSubmission. Use
+  when the user needs a category dropdown on the call or message log, or needs
+  calls/messages linked to a matter/deal/ticket, e.g. "add a note-type dropdown to the
+  call log", "link calls to the ticket a contact belongs to". Not for the logging
+  itself (appconnect-call-logging/appconnect-sms-logging) or contact lookup
+  (appconnect-contact-matching) — this only defines fields those read. Runs after
+  appconnect-contact-matching and before appconnect-call-logging/appconnect-sms-logging
+  via appconnect-build-connector.
 ---
 
 # App Connect Custom Fields & Record Associations

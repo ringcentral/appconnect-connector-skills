@@ -1,21 +1,25 @@
 ---
 name: appconnect-settings-admin
 description: >
-  Implements custom user/admin settings and server-side (admin-level) call logging for
-  an App Connect connector — manifest settings sections, onUpdateUserSettings,
-  getLicenseStatus, getUserList, getServerLoggingSettings, updateServerLoggingSettings,
-  and getManagedAuthOptions for dynamic managed-auth fields. Use when the user needs
-  configurable per-user or per-account settings, admin-driven server-side call logging,
-  or a searchable admin-managed auth field, e.g. "add a setting to toggle X", "let admins
-  turn on server-side logging for the whole team", "make the dealer ID field searchable
-  for admins". Optional — only run this as part of a full build via
-  appconnect-build-connector if the user selected these features in scope.
+  Implements custom user/admin settings, per-user license gating, and dynamic
+  managed-auth options for an App Connect connector — manifest settings sections,
+  onUpdateUserSettings, getLicenseStatus, and getManagedAuthOptions. Use when the user
+  needs configurable per-user or per-account settings, a per-seat license check before an
+  operation proceeds, or a searchable admin-managed auth field, e.g. "add a setting to
+  toggle X", "gate this feature by license", "make the dealer ID field searchable for
+  admins". Optional — only run this as part of a full build via appconnect-build-connector
+  if the user selected these features in scope. For admin-driven server-side call
+  logging (the serverSideLogging manifest block, getServerLoggingSettings,
+  updateServerLoggingSettings, getUserList), use appconnect-server-logging instead —
+  that content moved to its own skill.
 ---
 
 # App Connect Settings & Admin Features
 
 Optional, and somewhat of a grab-bag — these interfaces share a theme (admin/account-level
-configuration) more than a single interface signature.
+configuration) more than a single interface signature. Server-side call logging used to
+live here too; it's now `appconnect-server-logging` since it grew enough surface area
+(manifest toggle, credential storage, user mapping) to warrant its own skill.
 
 ## Custom settings
 
@@ -30,18 +34,23 @@ needs validation or a side effect (e.g. re-fetching data when a hostname setting
 changes). See `docs/developers/custom-settings.md` in the App Connect repo for the full
 schema.
 
-## Server-side logging (admin-driven)
+## Per-user license gating
 
-For connectors that support an admin configuring call logging centrally rather than
-per-user:
+If the target CRM has per-user licensing that gates access to its API (a paid-tier seat,
+an admin-only role, etc.), implement:
 
-- **`getLicenseStatus({ user, ... })`** — check whether the account has access to
-  server-side logging (often tied to a paid tier or admin role).
-- **`getUserList({ user, authHeader, ... })`** — list CRM users, used for admin-driven
-  user mapping (matching RingEX extensions to CRM user accounts).
-- **`getServerLoggingSettings({ user, ... })` / `updateServerLoggingSettings({ user, settings, ... })`**
-  — read and persist the server-side logging configuration itself (target CRM object
-  type, field mappings, whether to use the admin's own token vs individual user tokens).
+- **`getLicenseStatus({ userId, platform, user })`** — returns
+  `{ isLicenseValid, licenseStatus, licenseStatusDescription }` for the connected CRM
+  user. The framework calls this before operations that should be blocked for
+  unlicensed users; a missing user record resolves to
+  `{ isLicenseValid: false, licenseStatus: 'Invalid (User not found)' }` automatically.
+
+This is independently optional from everything else in this skill — implement it any time
+the CRM has seat-based licensing, whether or not server-side logging (which also has an
+optional, separate use for it — see `appconnect-server-logging`) is in scope. Confirm the
+exact signature against `docs/developers/interfaces/getLicenseStatus.md` before
+implementing; if an interface can't proceed due to licensing, surface it as a normal
+`returnMessage` from that interface rather than throwing.
 
 ## Dynamic managed-auth options
 

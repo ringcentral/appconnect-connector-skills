@@ -2,18 +2,17 @@
 name: appconnect-local-testing
 description: >
   Walks the user through running the connector's local dev server, tunneling it with
-  ngrok, registering it as a connector in the App Connect Developer Console, and
-  verifying the auth flow actually logs in from a real App Connect client — before any
-  further interface work is attempted. Use right after appconnect-auth, when the user
-  needs to test login/OAuth against a live client, says things like "let's test auth",
-  "how do I run this locally", "set up ngrok for my connector", "register my connector
-  in the Developer Console", "let's make sure login actually works", or "I want to try
-  this for real before we keep building". Not for implementing the auth interfaces
-  themselves (that's appconnect-auth) — this skill only verifies a working
-  implementation end-to-end. Usually run right after appconnect-auth and before
-  appconnect-contact-matching as part of a full build via appconnect-build-connector —
-  auth is the one interface every other feature depends on, so proving it works
-  end-to-end here catches problems before they compound downstream.
+  ngrok, registering it in the App Connect Developer Console, and verifying the auth
+  flow actually logs in from a real App Connect client — before further interface work
+  is attempted. Use right after appconnect-auth, when the user needs to test
+  login/OAuth against a live client, e.g. "let's test auth", "how do I run this
+  locally", "set up ngrok for my connector", "register my connector in the Developer
+  Console", "make sure login actually works", or "I want to try this for real before we
+  keep building". Not for implementing the auth interfaces themselves (appconnect-auth)
+  — this only verifies a working implementation end-to-end. Usually runs right after
+  appconnect-auth and before appconnect-contact-matching via appconnect-build-connector
+  — auth is the one interface every other feature depends on, so proving it works here
+  catches problems before they compound.
 ---
 
 # App Connect Local Testing

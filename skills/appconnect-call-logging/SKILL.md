@@ -6,14 +6,14 @@ description: >
   upsertCallDisposition (optional) — plus log body format (plain text/HTML/Markdown)
   and the call-log deep-link URL. Use when the user needs calls written to the CRM as
   activities/notes/time entries, needs logs updated with recordings/transcripts after
-  the fact, needs call disposition tracking, or asks about the log's rich-text format
-  or deep-link URL, e.g. "implement call logging", "log calls as activities in Foo
-  CRM", "add recording links after the call ends". Also covers CRMs with no native
-  call/activity object (ticketing/case systems like Zendesk, Freshdesk, Jira Service
-  Management, ServiceNow) via an append-only, comment-on-a-ticket logging pattern. For
-  custom fields or linking a call to a matter/deal/ticket, run appconnect-custom-fields
-  first — this skill only reads what that one defines. Usually runs after
-  appconnect-contact-matching and appconnect-custom-fields via appconnect-build-connector.
+  the fact, needs disposition tracking, or asks about the log's rich-text format or
+  deep-link URL, e.g. "implement call logging", "log calls as activities in Foo CRM",
+  "add recording links after the call ends". Also covers ticketing/case systems with no
+  native call object (Zendesk, Freshdesk, Jira Service Management, ServiceNow) via an
+  append-only, comment-on-ticket pattern. For custom fields or linking a call to a
+  matter/deal/ticket, run appconnect-custom-fields first — this only reads what that one
+  defines. Usually runs after appconnect-contact-matching and appconnect-custom-fields
+  via appconnect-build-connector.
 ---
 
 # App Connect Call Logging

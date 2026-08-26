@@ -12,7 +12,7 @@ description: >
   tracking progress in PROGRESS.md. Do not use this for tweaking one piece of an
   existing, already-scaffolded connector — route directly to the relevant feature skill
   instead (auth, local-testing, contact-matching, custom-fields, call-logging,
-  sms-logging, appointments, settings-admin, or deploy).
+  sms-logging, appointments, settings-admin, server-logging, or deploy).
 ---
 
 # App Connect Connector Builder (Orchestrator)
@@ -88,7 +88,10 @@ Ask (skip anything already answered — including the CRM name from Step 1):
    - SMS/message logging (optional)
    - Appointment/calendar sync (optional)
    - Custom user/admin settings (optional)
-   - Server-side call logging for admins (optional)
+   - Per-user license gating (optional — `appconnect-settings-admin`)
+   - Server-side call logging for admins (optional — `appconnect-server-logging`; ask
+     whether this is the toggle-only tier or the full tier with credential storage and
+     RingEX-to-CRM user mapping)
 
 ## Step 3: Confirm the plan
 
@@ -98,7 +101,7 @@ Summarize as a short checklist before doing anything, e.g.:
 Connector: Zendesk
 Auth: OAuth 2.0, per-user (not admin-managed)
 Scope: contact lookup, call logging, SMS logging
-Skipping: appointments, custom settings, server-side logging, call disposition tracking
+Skipping: appointments, custom settings, license gating, server-side logging, call disposition tracking
 ```
 
 Get explicit confirmation before proceeding — this determines both which skills get
@@ -133,6 +136,7 @@ Ready for 'appconnect-auth' step
 - [ ] appconnect-sms-logging (skipped — not in scope)
 - [ ] appconnect-appointments (skipped — not in scope)
 - [ ] appconnect-settings-admin (skipped — not in scope)
+- [ ] appconnect-server-logging (skipped — not in scope)
 - [ ] appconnect-deploy
 
 ## Completed steps
@@ -167,8 +171,12 @@ selected:
 7. appconnect-appointments — only if selected
 8. appconnect-settings-admin — only if selected, or if dynamic managed-auth options
    were configured during appconnect-auth
-9. appconnect-deploy — always last, regardless of which optional features were selected;
-   deploy target is independent of interface scope
+9. appconnect-server-logging — only if selected. Independent of appconnect-settings-admin
+   (it no longer covers server-side logging), but run it after appconnect-call-logging
+   since server-side logging reuses `createCallLog`/`updateCallLog` rather than defining
+   new logging logic of its own
+10. appconnect-deploy — always last, regardless of which optional features were selected;
+    deploy target is independent of interface scope
 
 After each skill finishes, it will have updated `PROGRESS.md`'s `## Status` line and
 `## Plan` checklist itself. Read the file, then:

@@ -4,7 +4,7 @@ A Claude Code / Cowork plugin that helps build [RingCentral App Connect](https:/
 
 ## Architecture
 
-One orchestrator skill sequences eight feature-area skills, plus a standalone pre-build assessment skill that sits outside that pipeline:
+One orchestrator skill sequences nine feature-area skills, plus a standalone pre-build assessment skill that sits outside that pipeline:
 
 ```
 appconnect-readiness             (standalone — run before committing to a build)
@@ -17,7 +17,8 @@ appconnect-build-connector      (orchestrator — start here for the build itsel
 ├── appconnect-call-logging     createCallLog / updateCallLog / getCallLog / getLogFormatType / upsertCallDisposition
 ├── appconnect-sms-logging      createMessageLog / updateMessageLog
 ├── appconnect-appointments     appointment CRUD interfaces
-└── appconnect-settings-admin   custom settings, server-side logging, managed auth options
+├── appconnect-settings-admin   custom settings, per-user license gating, managed auth options
+└── appconnect-server-logging   serverSideLogging manifest toggle, getServerLoggingSettings / updateServerLoggingSettings / getUserList
 ```
 
 Before interviewing, the orchestrator's Step 1 now checks whether a readiness report already exists for the named CRM (`docs/APPCONNECT_READINESS.md` in an existing project, or `appconnect-readiness-<crm-key>.md` in the working directory). If found, it pre-fills the interview from that report's recommendations; if not, it asks the user whether to run `appconnect-readiness` first before scaffolding. The orchestrator then interviews the user (connector name, target CRM, auth type, which optional features are in scope), confirms a plan, then walks through the relevant sub-skills in order. Each sub-skill is self-contained and can also be invoked directly if the user only needs help with one piece (e.g. "add SMS logging to my Foo connector").
@@ -43,3 +44,5 @@ Scaffolded 2026-08-23. The orchestrator and all six build-pipeline sub-skills ex
 `appconnect-build-connector` was updated 2026-08-24 (v0.2.1) to add a Step 1 pre-interview check for an existing `appconnect-readiness` report, closing the gap noted in `appconnect-readiness`'s own "Non-goals reminder."
 
 `appconnect-local-testing` was added 2026-08-24 (v0.3.0) and inserted into the pipeline between `appconnect-auth` and `appconnect-contact-matching`. Auth being unverified against a real client was a gap every downstream skill silently inherited — this closes it by walking the user through standing up ngrok, registering the connector in the Developer Console, and confirming login actually works end-to-end before any further interface work starts. `appconnect-setup`'s handoff note and `appconnect-contact-matching`'s frontmatter were both updated to reflect the new ordering.
+
+`appconnect-server-logging` was split out of `appconnect-settings-admin` on 2026-08-26. Server-side logging (the `serverSideLogging` manifest block plus `getServerLoggingSettings`/`updateServerLoggingSettings`/`getUserList`) had grown enough surface area — a toggle-only tier vs. a full credential-storage-and-user-mapping tier — to warrant its own skill rather than staying a subsection of the settings-admin grab-bag. `appconnect-settings-admin` now covers only custom settings, per-user license gating (`getLicenseStatus`), and dynamic managed-auth options; `appconnect-build-connector`'s interview, `PROGRESS.md` template, and Step 5 sequence were updated to run the new skill after `appconnect-call-logging` (it reuses `createCallLog`/`updateCallLog` rather than defining new logging logic).
