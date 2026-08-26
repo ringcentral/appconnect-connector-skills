@@ -12,7 +12,7 @@ description: >
   finishing with appconnect-deploy, and tracking progress in PROGRESS.md. Do not use this
   for tweaking one piece of an existing, already-scaffolded connector (route directly to
   the relevant feature skill instead — auth, local-testing, contact-matching,
-  call-logging, sms-logging, appointments, settings-admin, or deploy).
+  custom-fields, call-logging, sms-logging, appointments, settings-admin, or deploy).
 ---
 
 # App Connect Connector Builder (Orchestrator)
@@ -80,6 +80,9 @@ Ask (skip anything already answered — including the CRM name from Step 1):
        "Interested," "No answer," "Follow up") that some CRMs track as its own record,
        separate from the log entry itself. Only offer this if the target CRM actually
        has that concept — not all CRMs support dispositions.
+   - Custom fields on the call/message log (a note-type or activity-type dropdown) or
+     linking a call/message to a related record like a matter/deal/ticket (optional —
+     `appconnect-custom-fields`)
    - Search contacts by name (optional)
    - Create new contacts from unknown numbers (optional)
    - SMS/message logging (optional)
@@ -125,6 +128,7 @@ Ready for 'appconnect-auth' step
 - [ ] appconnect-auth
 - [ ] appconnect-local-testing
 - [ ] appconnect-contact-matching
+- [ ] appconnect-custom-fields (skipped — not in scope)
 - [ ] appconnect-call-logging
 - [ ] appconnect-sms-logging (skipped — not in scope)
 - [ ] appconnect-appointments (skipped — not in scope)
@@ -156,12 +160,14 @@ selected:
 2. appconnect-local-testing — confirms auth actually works from a real App Connect
    client before any further interface work is built on top of it
 3. appconnect-contact-matching
-4. appconnect-call-logging
-5. appconnect-sms-logging — only if selected
-6. appconnect-appointments — only if selected
-7. appconnect-settings-admin — only if selected, or if dynamic managed-auth options
+4. appconnect-custom-fields — only if a call/message-log custom field or a
+   matter/deal/ticket association was selected in scope
+5. appconnect-call-logging
+6. appconnect-sms-logging — only if selected
+7. appconnect-appointments — only if selected
+8. appconnect-settings-admin — only if selected, or if dynamic managed-auth options
    were configured during appconnect-auth
-8. appconnect-deploy — always last, regardless of which optional features were selected;
+9. appconnect-deploy — always last, regardless of which optional features were selected;
    deploy target is independent of interface scope
 
 After each skill finishes, it will have updated `PROGRESS.md`'s `## Status` line and
