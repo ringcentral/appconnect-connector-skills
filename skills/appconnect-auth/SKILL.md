@@ -9,8 +9,10 @@ description: >
   authValidation, checkAndRefreshAccessToken, getManagedAuthOptions), and adding an auth
   test. Use when the user needs to wire up login/OAuth/API-key auth for a connector,
   says things like "set up auth for my connector", "add OAuth to Foo", "the CRM uses an
-  API key, how do I collect that", or "make this admin-managed". Usually run right after
-  appconnect-setup as part of a full build via appconnect-build-connector.
+  API key, how do I collect that", or "make this admin-managed". Not for verifying the
+  auth flow against a live client (that's appconnect-local-testing) — this skill only
+  implements the interfaces. Usually run right after appconnect-setup as part of a full
+  build via appconnect-build-connector.
 ---
 
 # App Connect Auth
@@ -381,19 +383,7 @@ on — every downstream interface receives `user` and assumes this shape is corr
 
 ## Progress tracking
 
-If `PROGRESS.md` exists in the project root, update it now that this step is complete:
-
-1. Mark this skill's line `[x]` under `## Plan`.
-2. Add a dated entry under `## Completed steps` summarizing what was actually built.
-3. Find the next unchecked, non-skipped item in `## Plan` and set `## Status` to
-   `Ready for '<that skill>' step` — or, if this was the last item, `Build complete`.
-4. If something surfaced during this step that needs to be resolved before downstream
-   skills can proceed safely (a missing field, an ambiguous API response, a manifest
-   conflict), list it under `## Issues` instead, and set `## Status` to
-   `Blocked after '<this skill>' step — see Issues below`.
-
-Then stop: summarize what was built, show the updated `## Status` line, and ask the
-user whether to proceed to the next step. Don't chain directly into the next skill —
-pausing here keeps token/cost burn visible and under the user's control. If
-`PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-appconnect-build-connector), skip this section entirely.
+If `PROGRESS.md` exists in the project root, follow the shared procedure in
+`../_shared/progress-tracking.md` now that this step is complete. If `PROGRESS.md`
+doesn't exist (this skill is being run standalone, outside appconnect-build-connector),
+skip this section entirely.

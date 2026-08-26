@@ -7,9 +7,11 @@ description: >
   (deals, matters, opportunities, etc). Use when the user needs phone-number-to-contact
   matching, contact search by name, or contact creation from an unknown number, e.g.
   "implement findContact for my connector", "how do I look up contacts by phone", "link
-  calls to the matter/deal a contact belongs to". Usually runs after appconnect-auth and
-  appconnect-local-testing (once login is confirmed working from a real client) as part
-  of a full build via appconnect-build-connector.
+  calls to the matter/deal/opportunity a contact belongs to". Not for the custom-field
+  dropdowns or record-linking UI itself (that's appconnect-custom-fields) — this skill
+  only supplies the additional-info data those read. Usually runs after appconnect-auth
+  and appconnect-local-testing (once login is confirmed working from a real client) as
+  part of a full build via appconnect-build-connector.
 ---
 
 # App Connect Contact Matching
@@ -37,61 +39,30 @@ lets a user list comma-separated alternate formats using `#`/`*` as digit placeh
 add for this. The connector's job is just to decide whether it needs to use that
 parameter, and if so, implement the search loop.
 
-### Ask before probing
+### Ask before probing, then confirm empirically if needed
 
-Don't treat exact-vs-fuzzy matching as purely something to discover empirically — ask
-the user directly, before implementation, whether they already know how the target
+Ask the user directly, before implementation, whether they already know how the target
 CRM's phone search behaves: "Does [CRM]'s contact search match only the exact stored
 format, or does it normalize/fuzzy-match phone numbers?" Many CRMs (Zendesk included) do
-strict literal/exact-match phone search rather than fuzzy matching, and the user or the
-CRM's own docs may already know this — go straight to the exact-match pattern below if
-so. Treat the empirical probe below as confirmation, or as the fallback when the user
-isn't sure, not as the only source of truth.
+strict exact-match phone search — if the user or the CRM's docs already know this, go
+straight to the matching pattern below and skip the probe entirely.
 
-### Probe empirically, once auth works
+If nobody's sure, confirm against the real API once `appconnect-auth` produces a working
+`authHeader`/`getUserInfo`, before writing real `findContact` logic. **This needs a live
+connection to the target CRM**, typically outside this agent's own sandbox — say upfront
+that the user will need to run the actual calls themselves (via `appconnect-local-testing`
+or a direct API call), and use best-documented behavior in the meantime rather than
+blocking on it.
 
-Don't guess exact-vs-fuzzy from the API docs alone — confirm it against the real API,
-right after appconnect-auth produces a working `authHeader`/`getUserInfo`, before
-writing real `findContact` logic.
-
-**This probe requires a live connection to the target CRM** — and often a working local
-dev server — both typically outside this agent's own sandboxed environment (no route to
-the user's local dev server, no valid OAuth token, no access to the CRM's own sandbox).
-If the user opts for the live probe, say upfront that they'll need to run the actual API
-calls themselves (e.g. via `appconnect-local-testing`, or by hitting the endpoint
-directly), and proceed with best-documented behavior — CRM docs, known patterns from
-similar APIs — in the meantime rather than blocking on it.
-
-Drive the probe through the connector's own callbacks rather than ad-hoc curl/UI steps
-where possible — it doubles as an early smoke test of `createContact` and the code isn't
-wasted even if contact creation ends up out of scope for the final UI:
-
-1. **Implement a minimal `createContact` first** (see Interfaces below), before
-   finalizing `findContact`. Build it now purely to drive this probe if it needs to —
-   even a version that's never wired into the manifest is worth having for this step.
-   - If the target API genuinely has no contact-creation endpoint, fall back to creating
-     the test contact directly in the CRM's web UI or with a one-off authenticated API
-     call instead. Record the exact string you entered either way.
-2. **Call the real `createContact` callback** with a phone number expressed in a format
-   you fully control and that's unlikely to match anything the CRM's own auto-formatting
-   would produce — the raw E.164 string (`+15105551234`) or digits-only
-   (`15105551234`) both work well. Controlling the exact stored string matters: it
-   removes any ambiguity about whether a later mismatch comes from the CRM's own storage
-   normalization or from its search behavior.
-3. **Query the CRM's contact-search endpoint** (the same one `findContact` will call —
-   call `findContact` directly if a rough first draft already exists, otherwise hit the
-   endpoint one-off) with several different representations of that same number: the
-   exact string just submitted, E.164 (`+15105551234`), digits-only (`5105551234` /
-   `15105551234`), and one or two common local formats (`(510) 555-1234`,
-   `510-555-1234`, `510.555.1234`).
-4. **Compare results.** If only the exact string used to create the contact returns a
-   match, the API does strict exact-match search and needs the alternate-format loop
-   below. If a differently-formatted query also matches, the API normalizes/fuzzy-matches
-   internally and the loop isn't required.
-5. **Clean up.** If the API supports deleting/archiving the probe contact, do so once the
-   comparison is done so a throwaway test record doesn't linger in the user's CRM. If
-   deletion isn't available (or wasn't implemented), tell the user a test contact remains
-   and where to find it.
+The probe itself: create a test contact via `createContact` (build a minimal version now
+if it doesn't exist yet — this doubles as an early smoke test of that callback) using a
+phone number in a format you fully control, e.g. E.164 (`+15105551234`). Then query the
+search endpoint with several representations of that number — the exact string, E.164,
+digits-only, and a common local format like `(510) 555-1234`. If only the exact string
+matches, the API is strict exact-match and needs the alternate-format loop below; if a
+differently-formatted query also matches, it normalizes internally and the loop isn't
+needed. Clean up (delete/archive) the test contact afterward, or tell the user one is
+left behind if that's not possible.
 
 Report the result to the user before proceeding — it determines which of the two
 patterns below `findContact` should follow.
@@ -150,22 +121,23 @@ exact-match loop.
 
 Before implementing `findContact`/`findContactWithName`/`createContact`, ask what
 vocabulary the target CRM itself uses for its contact-equivalent record — don't default
-to borrowed terminology from another connector (e.g. Bullhorn's "candidate" leaking into
-an unrelated connector's variable names). Two questions, not one:
+to borrowed terminology from another connector (e.g. a recruiting CRM's "candidate"
+leaking into an unrelated connector's variable names, or a legal CRM's "matter contact"
+leaking into a helpdesk connector). Two questions, not one:
 
 - Does this CRM expose multiple, structurally different contact-like resources behind
-  separate API endpoints (Bullhorn's `candidate` vs. `client`, for example)? If so, this
-  is a structural distinction, not just vocabulary — the code genuinely needs separate
-  logic paths, and those paths should use the CRM's real names since they map to
-  different endpoints/schemas.
+  separate API endpoints (Bullhorn's `candidate` vs. `client`, or Zendesk's `requester`
+  vs. `organization`, for example)? If so, this is a structural distinction, not just
+  vocabulary — the code genuinely needs separate logic paths, and those paths should use
+  the CRM's real names since they map to different endpoints/schemas.
 - What does the CRM call its single contact-equivalent record, if there's only one? Use
   that name for manifest titles/descriptions and `returnMessage`/UI copy only.
 
 Keep internal code identifiers, comments, and variable names generic/abstract
 (`contact`, `matchedRecord`, and so on) regardless of the CRM's own vocabulary — that's
 what keeps generated code consistent and reusable across connectors. Reserve
-CRM-specific naming in code only where the distinction is structural (the Bullhorn
-candidate/client case above), not cosmetic.
+CRM-specific naming in code only where the distinction is structural (the two-endpoint
+cases above), not cosmetic.
 
 ## Interfaces
 
@@ -218,23 +190,10 @@ read directly inline.
 
 A user who just matched a caller to a CRM record will naturally want to click through to
 it — cover this alongside contact matching rather than leaving it undiscovered. Elicit it
-explicitly:
-
-1. Ask the user to open a contact/record in the CRM's own web UI.
-2. Ask them to copy and paste that URL back.
-3. Inspect the pasted URL and propose a templated version with `{hostname}` (or the
-   connector's actual dynamic-environment token), `{contactId}`, and `{contactType}` (if
-   the CRM has multiple contact types) substituted in as needed.
-4. Show the proposed template back to the user for approval before writing it to the
-   manifest's `contactPageUrl` field — the same propose → confirm → write gate used
-   elsewhere in these skills for high-stakes edits.
-
-When deducing the template, prefer matching the domain-construction convention already
-established in the connector's own `auth` block (if OAuth/`getOauthInfo` is already
-implemented) over re-deriving it independently — see appconnect-auth's `{hostname}`
-convention comment/PROGRESS.md note. Copy-pasting a real URL and inferring the template
-from it is far less error-prone than hand-writing one from memory, and directly avoids
-reproducing the bare-subdomain-vs-fully-qualified-host bug class.
+using the shared procedure in `../_shared/url-template-elicitation.md`, targeting the
+manifest's `contactPageUrl` field with tokens `{hostname}` (or the connector's actual
+dynamic-environment token), `{contactId}`, and `{contactType}` (if the CRM has multiple
+contact types).
 
 ## Reference patterns
 
@@ -258,19 +217,7 @@ reproducing the bare-subdomain-vs-fully-qualified-host bug class.
 
 ## Progress tracking
 
-If `PROGRESS.md` exists in the project root, update it now that this step is complete:
-
-1. Mark this skill's line `[x]` under `## Plan`.
-2. Add a dated entry under `## Completed steps` summarizing what was actually built.
-3. Find the next unchecked, non-skipped item in `## Plan` and set `## Status` to
-   `Ready for '<that skill>' step` — or, if this was the last item, `Build complete`.
-4. If something surfaced during this step that needs to be resolved before downstream
-   skills can proceed safely (a missing field, an ambiguous API response, a manifest
-   conflict), list it under `## Issues` instead, and set `## Status` to
-   `Blocked after '<this skill>' step — see Issues below`.
-
-Then stop: summarize what was built, show the updated `## Status` line, and ask the
-user whether to proceed to the next step. Don't chain directly into the next skill —
-pausing here keeps token/cost burn visible and under the user's control. If
-`PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-appconnect-build-connector), skip this section entirely.
+If `PROGRESS.md` exists in the project root, follow the shared procedure in
+`../_shared/progress-tracking.md` now that this step is complete. If `PROGRESS.md`
+doesn't exist (this skill is being run standalone, outside appconnect-build-connector),
+skip this section entirely.

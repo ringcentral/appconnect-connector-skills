@@ -46,8 +46,8 @@ skip anything already answered in the conversation:
 
 1. **CRM/product name** — used for the report title and file name.
 2. **API spec source** — a URL to an OpenAPI/Swagger document, or a local file path. If
-   neither exists, say so; Step 8 (docs-only fallback) covers that case instead of
-   blocking here.
+   neither exists, say so; the docs-only fallback in Failure modes below covers that
+   case instead of blocking here.
 3. **Assessment depth** — `quick` / `standard` (default) / `comprehensive`. Explain the
    tradeoff briefly (see Step 2) so the choice is informed, not arbitrary.
 4. **Capabilities to assess** — default to the full set in Step 3 below; let the user
@@ -101,7 +101,7 @@ the work in the shell and prints only small, targeted slices.
 
 1. If the spec is a URL, fetch it to a local file first (`curl -sL <url> -o spec.yaml`).
    If the fetch fails, don't retry blindly — ask the user for a local file instead (see
-   Step 9's failure modes).
+   Failure modes below).
 2. Run `python3 scripts/spec_helper.py stats <file>` first. This tells you the format
    (OpenAPI 3.x vs Swagger 2.0 vs unparseable), operation count, and whether it flags a
    likely multi-file spec (external `$ref`s) — all of which change how the rest of this
@@ -220,16 +220,13 @@ skip a refresh either if the user explicitly asked for one.
   capability, summarize what those pages say, and mark every finding "Inferred from
   documentation, not a verified spec." This is a legitimate, lower-confidence path
   through the skill, not a dead end.
-- **Spec is Swagger 2.0, not OpenAPI 3**: `spec_helper.py` detects and branches for
-  this automatically (`securityDefinitions` vs `components.securitySchemes`, etc.) —
-  but if you're reasoning about the spec by eye for any reason, don't assume OpenAPI 3
-  shape.
-- **Spec fetch fails**: don't retry blindly. Ask the user for a local file instead.
 - **Spec is enormous or split across multiple files** (external `$ref`s):
   `spec_helper.py stats` flags this. Warn the user before committing to `comprehensive`
   depth — multi-file resolution is exactly the kind of thing that quietly balloons cost.
-- **Ambiguous auth** (multiple schemes declared, no clear default): surface as an
-  explicit open question in the report rather than guessing silently (Step 7).
+- **Spec fetch fails, spec is Swagger 2.0 instead of OpenAPI 3, or auth is ambiguous**:
+  each of these already has its own handling earlier in the skill (Step 4 for fetch
+  failures and format detection, Step 7 for ambiguous auth) — this list only covers
+  failure modes that don't already have an obvious home in the numbered steps.
 
 ## Notes
 
@@ -248,7 +245,6 @@ skip a refresh either if the user explicitly asked for one.
 ## Non-goals reminder
 
 This skill never writes or edits `PROGRESS.md`, never scaffolds a project, and never
-edits another `appconnect-*` skill. As of `appconnect-build-connector` v0.2.1,
-that orchestrator's own Step 1 checks for `docs/APPCONNECT_READINESS.md` (or
-`appconnect-readiness-<crm-key>.md`) and pre-fills its elicitation from it — but that
-check lives entirely in the orchestrator's file, not here.
+edits another `appconnect-*` skill. `appconnect-build-connector`'s own Step 1 checks for
+`docs/APPCONNECT_READINESS.md` (or `appconnect-readiness-<crm-key>.md`) and pre-fills its
+elicitation from it — but that check lives entirely in the orchestrator's file, not here.

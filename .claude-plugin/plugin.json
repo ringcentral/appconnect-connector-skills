@@ -1,6 +1,6 @@
 {
   "name": "appconnect-connector-skills",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Skills for scaffolding and building RingCentral App Connect CRM connectors end-to-end: pre-build API readiness assessment, project setup, auth, local testing against a live client, per-feature-area interface implementation, and final deploy-target cleanup.",
   "author": {
     "name": "Byrne Reese"

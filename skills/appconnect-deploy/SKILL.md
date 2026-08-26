@@ -122,14 +122,16 @@ instructions now live.
 
 ## Progress tracking
 
-If `PROGRESS.md` exists in the project root, update it now that this step is complete:
+If `PROGRESS.md` exists in the project root, update it now that this step is complete,
+following the shared mechanics in `../_shared/progress-tracking.md` (mark this skill's
+line `[x]` under `## Plan`, add a dated `## Completed steps` entry) with these
+deploy-specific differences:
 
-1. Mark this skill's line `[x]` under `## Plan`.
-2. Add a dated entry under `## Completed steps` — which hosting target was chosen, and
-   what got removed/added.
-3. This is the last step in the build — set `## Status` to `Build complete`, not `Ready
+1. The completed-steps entry should record which hosting target was chosen, and what
+   got removed/added.
+2. This is the last step in the build — set `## Status` to `Build complete`, not `Ready
    for '<next skill>' step`.
-4. If the user chose "not sure yet" in Step 1, note that explicitly under `## Issues` so
+3. If the user chose "not sure yet" in Step 1, note that explicitly under `## Issues` so
    a future session knows deploy cleanup is still open, and set `## Status` to `Blocked
    after 'appconnect-deploy' step — see Issues below` instead of `Build complete`.
 

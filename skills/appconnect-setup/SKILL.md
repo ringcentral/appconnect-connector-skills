@@ -7,8 +7,10 @@ description: >
   and prepares the local `.env`. Use when the user is starting a brand-new App Connect
   connector and needs the initial project structure in place, or says things like "set
   up the project for my new connector", "scaffold the Foo connector", "get my dev
-  environment ready for App Connect". Usually invoked by appconnect-build-connector as
-  the first step of a build, but can run standalone if the user just wants the skeleton.
+  environment ready for App Connect". Not for implementing any interface logic (auth,
+  contact-matching, call-logging, etc.) — this skill produces the scaffold only. Usually
+  invoked by appconnect-build-connector as the first step of a build, but can run
+  standalone if the user just wants the skeleton.
 ---
 
 # App Connect Setup
@@ -179,24 +181,24 @@ verifying login end-to-end — nothing needs to be set up manually here.
 ## Troubleshooting notes
 
 These are sandbox/network artifacts rather than scaffolding-logic problems — don't
-restructure this skill around them, just recognize them fast if they come up:
+restructure this skill around them, just recognize them fast if they come up. Both
+network failure modes below are things the Step 3 preflight check will already have
+surfaced; this section only adds the fix once you know which one you're looking at.
 
-- **Corporate proxy / self-signed TLS on npm** — if `npm install` fails with a
-  certificate-trust error (not a timeout or connection refusal), the environment likely
-  sits behind a proxy presenting its own cert. `npm config set strict-ssl false` (or
-  pointing `cafile` at the proxy's cert, which is the safer fix if you have it) resolves
-  it. Treat `strict-ssl false` as a last resort and tell the user it weakens npm's
-  transport security for that session.
-- **`codeload.github.com` blocked while `registry.npmjs.org` is reachable** — some
-  sandboxes allowlist npm but not GitHub's archive/codeload hosts. If `npx
-  @app-connect/cli init` hangs or fails opaquely after the preflight check passed for
-  npm but not codeload, `git clone` the template repo directly instead of relying on the
-  CLI's own tarball fetch.
+- **Corporate proxy / self-signed TLS on npm** (a certificate-trust error, not a timeout
+  or connection refusal) — the environment likely sits behind a proxy presenting its own
+  cert. `npm config set strict-ssl false` (or pointing `cafile` at the proxy's cert,
+  the safer fix if you have it) resolves it. Treat `strict-ssl false` as a last resort
+  and tell the user it weakens npm's transport security for that session.
+- **`codeload.github.com` blocked while `registry.npmjs.org` is reachable** (the Step 3
+  preflight check passed for npm but failed for codeload, or `npx @app-connect/cli init`
+  hangs/fails opaquely despite both passing) — `git clone` the template repo directly
+  instead of relying on the CLI's own tarball fetch.
 - **A single devDependency (e.g. `ngrok`) fails to install and re-fails identically even
-  in a clean directory** — that's a proxy-level policy block on that specific package,
-  not a registry or npm bug, and not fixable from inside this skill. Don't spend more
-  than a command or two confirming it's isolated (see "Non-critical dependency failures"
-  in Step 3), then log it and move on.
+  in a clean directory** — a proxy-level policy block on that specific package, not a
+  registry or npm bug, and not fixable from inside this skill. See "Non-critical
+  dependency failures" in Step 3 for how much effort this is worth before logging it and
+  moving on.
 
 ## Notes
 
@@ -206,22 +208,9 @@ restructure this skill around them, just recognize them fast if they come up:
 
 ## Progress tracking
 
-If `PROGRESS.md` exists in the project root, update it now that this step is complete:
-
-1. Mark this skill's line `[x]` under `## Plan`.
-2. Add a dated entry under `## Completed steps` summarizing what was actually built.
-3. Find the next unchecked, non-skipped item in `## Plan` and set `## Status` to
-   `Ready for '<that skill>' step` — or, if this was the last item, `Build complete`.
-4. If something surfaced during this step that needs to be resolved before downstream
-   skills can proceed safely (a missing field, an ambiguous API response, a manifest
-   conflict), list it under `## Issues` instead, and set `## Status` to
-   `Blocked after '<this skill>' step — see Issues below`.
-
-Then stop: summarize what was built, show the updated `## Status` line, and ask the
-user whether to proceed to the next step. Don't chain directly into the next skill —
-pausing here keeps token/cost burn visible and under the user's control. If
-`PROGRESS.md` doesn't exist (this skill is being run standalone, outside
-appconnect-build-connector), skip this section entirely — but if you're the one that
-just scaffolded the project (this is appconnect-setup) and the orchestrator handed you
-a confirmed plan, that plan is what seeds `PROGRESS.md` in the first place — see
-appconnect-build-connector's own Step 4.
+If `PROGRESS.md` exists in the project root, follow the shared procedure in
+`../_shared/progress-tracking.md` now that this step is complete. If `PROGRESS.md`
+doesn't exist (this skill is being run standalone, outside appconnect-build-connector),
+skip this section entirely — but if you're the one that just scaffolded the project
+(this is appconnect-setup) and the orchestrator handed you a confirmed plan, that plan is
+what seeds `PROGRESS.md` in the first place — see appconnect-build-connector's own Step 4.

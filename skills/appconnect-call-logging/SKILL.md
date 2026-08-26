@@ -123,39 +123,21 @@ of the three core supports.
 
 ## Step 2: Call-log deep link (`logPageUrl`)
 
-A user who just logged a call will want to click through and see it in the CRM.
+A user who just logged a call will want to click through and see it in the CRM. Elicit
+this using the shared procedure in `../_shared/url-template-elicitation.md`, targeting
+the manifest's `logPageUrl` field with tokens `{hostname}` (or the connector's actual
+dynamic-environment token), `{logId}`, and `{contactType}` (if the CRM has multiple
+contact types) — e.g. Clio's shipped
+`https://{hostname}/nc/#/contacts/{contactId}/communications` or Pipedrive's
+`https://{hostname}/activities/{logId}`. The "already known" fast path applies often
+here: many ticketing/case CRMs publicly document a predictable deep-link format (e.g.
+Zendesk's `/agent/tickets/{id}`), and a subdomain/tenant-scoped connector may have
+already established the `{hostname}` convention during `appconnect-contact-matching`'s
+`contactPageUrl` step or during `appconnect-auth` (bare subdomain vs. fully-qualified
+host — check that skill's PROGRESS.md note) — reuse either rather than re-deriving it.
 
-**First check whether the URL scheme is already known.** Many ticketing/case CRMs
-publicly document a predictable deep-link format (e.g. Zendesk's `/agent/tickets/{id}`),
-and a subdomain/tenant-scoped connector may have already established the `{hostname}`
-convention during `appconnect-contact-matching`'s `contactPageUrl` step. If either is
-true, propose the templated `logPageUrl` directly from that documented/known scheme and
-get a lightweight confirmation — don't make the user log a test call and paste back a
-URL when the format is already known. Reserve the manual round-trip below for CRMs where
-the scheme genuinely isn't known upfront.
-
-Otherwise, elicit it the same way `appconnect-contact-matching` elicits `contactPageUrl`:
-
-1. Ask the user to log a call in the CRM's own web UI (manually, if needed) and open the
-   resulting activity/note/time-entry record.
-2. Ask them to copy and paste that URL back.
-3. Inspect it and propose a templated version substituting `{hostname}`, `{logId}`, and
-   `{contactType}` (if the CRM has multiple contact types) for the parts that vary per
-   record — e.g. Clio's shipped `https://{hostname}/nc/#/contacts/{contactId}/communications`
-   or Pipedrive's `https://{hostname}/activities/{logId}`.
-
-**Either path ends with the same required gate — treat this as a checklist item, not a
-formality to fold into a later recap.** Show the proposed template back to the user as
-its own turn and get an explicit confirmation *before* writing it to the manifest's
-`logPageUrl` field. Stating the template as settled fact inside an end-of-session summary
-does not satisfy this gate — confirm it in real time, the same propose → confirm → write
-discipline used elsewhere in these skills for high-stakes edits.
-
-If a subdomain/tenant-scoped connector already established a `{hostname}` convention
-during `appconnect-auth` (bare subdomain vs. fully-qualified host — check that skill's
-PROGRESS.md note), reuse that convention rather than re-deriving it. The manifest's
-`canOpenLogPage: true` opens `logPageUrl` for a logged call; `false` falls back to
-`contactPageUrl` instead — confirm with the user which behavior is wanted.
+The manifest's `canOpenLogPage: true` opens `logPageUrl` for a logged call; `false` falls
+back to `contactPageUrl` instead — confirm with the user which behavior is wanted.
 
 There is no separate `callPopUrl` manifest property despite it being referenced in some
 older internal notes — the shipped schema and every current connector's manifest only
@@ -255,20 +237,8 @@ stack — broad exploration here reads as wasted effort even when it technically
 
 ## Progress tracking
 
-If `PROGRESS.md` exists in the project root, update it now that this step is complete:
-
-1. Mark this skill's line `[x]` under `## Plan`.
-2. Add a dated entry under `## Completed steps` summarizing what was actually built.
-3. Find the next unchecked, non-skipped item in `## Plan` and set `## Status` to
-   `Ready for '<that skill>' step` — or, if this was the last item, `Build complete`.
-4. If something surfaced during this step that needs to be resolved before downstream
-   skills can proceed safely (a missing field, an ambiguous API response, a manifest
-   conflict), list it under `## Issues` instead, and set `## Status` to
-   `Blocked after '<this skill>' step — see Issues below`.
-
-Then stop: summarize what was built, show the updated `## Status` line, and ask the
-user whether to proceed to the next step. Don't chain directly into the next skill —
-pausing here keeps token/cost burn visible and under the user's control.
+If `PROGRESS.md` exists in the project root, follow the shared procedure in
+`../_shared/progress-tracking.md` now that this step is complete.
 
 If `PROGRESS.md` doesn't exist (this skill is being run standalone, outside
 appconnect-build-connector), don't skip persistence outright — offer to create or append
