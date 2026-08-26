@@ -217,6 +217,25 @@ internal wiki page), since it's a fixed destination rather than a per-record dee
 Only `{hostname}` and custom setting tokens apply here — there's no matched record, so
 `{contactId}`/`{contactType}` won't resolve to anything.
 
+## Manual alternative: editing via the Developer Console
+
+If a manifest paste isn't the right move for an already-registered connector (e.g. the
+user only has the guided form open, or a full paste risks overwriting unrelated fields
+another skill just set), the console's guided form covers everything this skill writes
+under one accordion — see `../_shared/developer-console-guide.md` for the full field
+map, provenance, and caveats:
+
+- **Contacts** section: Supported contact types (Display/Value rows → `contactTypes[]`),
+  Contact page URL (`contactPageUrl`), Enable fallback contact page URL for call-pop
+  (`enableFallbackContactPageUrl`), Enable contact search in activity logging
+  (`page.useContactSearch`), Disable contact cache.
+
+The shared doc notes the fallback checkbox was captured in its **off** state, so the
+paired `fallbackContactPageUrl` text field it reveals when turned on wasn't visible in
+that snapshot — confirm the revealed field's exact label live before telling a user
+where to paste the fallback URL template from this skill's "Fallback URL when no contact
+matches" section above.
+
 ## Reference patterns
 
 - `src/connectors/pipedrive`: straightforward phone search against `/v1/persons/search`

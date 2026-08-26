@@ -190,6 +190,20 @@ already declined to build here. When it resurfaces, route it to `appconnect-cust
 (as a dropdown/manifest `additionalField`) rather than treating it as an unrelated new
 requirement — note the earlier disposition conversation so the connection isn't lost.
 
+## Manual alternative: editing via the Developer Console
+
+For an update to an already-registered connector, the guided form covers Steps 1–2's
+manifest fields in one place — see `../_shared/developer-console-guide.md` for the full
+field map, provenance, and caveats:
+
+- **Activity logging (general)** section: Log format (`getLogFormatType`'s manifest-side
+  counterpart), Enable extension number logging setting, "User can open activity page
+  from the extension" (`canOpenLogPage`), Activity page URL (`logPageUrl`).
+
+Custom fields on the call-logging page itself (`page.callLog.additionalFields[]`) are a
+different console section, owned by `appconnect-custom-fields` — see that skill's own
+Developer Console section rather than looking for them here.
+
 ## Reference patterns
 
 - `src/connectors/clio`: reads `additionalSubmission.matters` in `createCallLog` to set

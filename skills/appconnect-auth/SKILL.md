@@ -364,6 +364,32 @@ alongside the connector code that:
   `getUserInfo` sends the expected header/scheme and correctly maps a mocked response
   into `platformUserInfo`.
 
+## Manual alternative: editing via the Developer Console
+
+Pasting a whole new `manifest.json` into the console's **View source** JSON editor
+(`appconnect-local-testing` Step 7) is fine for a brand-new connector, but not always
+available or wanted for a later auth change on an already-registered one. The guided
+form covers this skill's fields under two accordion sections — see
+`../_shared/developer-console-guide.md` for the full field map, provenance, and caveats;
+the relevant rows for this skill:
+
+- **Authentication** section: Authentication type (OAuth/Static credentials), Admin-managed
+  OAuth credentials checkbox, Auth URL, Client ID, Redirect URI, Custom state, Scope.
+- **Platform URLs** section: CRM URL type (Fixed/Selectable/Tenant-specific → `environment.type`),
+  CRM URL, Setup page instructions, Default embed URLs (`embedUrls[]` — the pre-flight
+  checklist's sanity check above).
+
+**Don't rely on the guided form alone for the top-level `redirectUri` pre-flight bullet
+above.** The shared doc flags this as an open question: the console's single "Redirect
+URI" field under Authentication maps to the *nested* `auth.oauth.redirectUri`, and it's
+unconfirmed whether the guided form exposes (or auto-syncs) the separate top-level
+`AppConnectManifest.redirectUri` the extension's OAuth-completion polling actually reads.
+If a manifest already has both fields set correctly via a JSON paste, editing Auth URL/
+Client ID/Scope through the guided form afterward is safe; but if the top-level
+`redirectUri` still needs to be set for the first time, verify live whether the guided
+form does it — falling back to **View source** for just that one field if it doesn't —
+rather than assuming the single visible field covers both.
+
 ## Reference patterns
 
 Look at `src/connectors/pipedrive` (OAuth) and `src/connectors/clio` (region-specific

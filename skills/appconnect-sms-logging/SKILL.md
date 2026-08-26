@@ -136,6 +136,24 @@ Append a new message to an existing log for the same conversation/day group.
 enforced the way `createMessageLog`'s `logId` is — implement the splice logic from Step 2
 here.
 
+## Manual alternative: editing via the Developer Console
+
+See `../_shared/developer-console-guide.md` for the full field map, provenance, and
+caveats. This skill's own manifest surface is thinner than call logging's — most of what
+touches the message-logging page belongs to a different skill:
+
+- If Step 4 reuses call logging's `logPageUrl`/`canOpenLogPage`/log-format decisions
+  wholesale, nothing new needs editing here — those already live under **Activity
+  logging (general)**, owned by `appconnect-call-logging`.
+- If Step 4 instead needs its own separate deep link (a different underlying CRM object
+  than calls log into), that's still the same **Activity logging (general)** section —
+  confirm live whether it's one shared field or renders separately per page before
+  assuming which.
+- Custom fields on the message-logging page (`page.messageLog.additionalFields[]`) are
+  the **Activity logging – message logging page** section's "Page content" list, owned
+  by `appconnect-custom-fields` — point there rather than describing the field editor
+  here.
+
 ## Reference patterns
 
 - `src/connectors/bullhorn`: `Note` entity, HTML `BEGIN...END` marker block with a

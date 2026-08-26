@@ -138,6 +138,28 @@ below for a shipped example of this shape.
   static-feeling-but-actually-cached activity-type field; also surfaces `deals`/`leads`
   as `contactDependent: true` fields.
 
+## Manual alternative: editing via the Developer Console
+
+An already-registered connector can also get a new field added through the guided form
+instead of a full `manifest.json` paste — useful since this skill's fields are exactly
+the kind of small, incremental addition (one dropdown, one association) that's easy to
+get wrong hand-editing raw JSON. See `../_shared/developer-console-guide.md` for the
+full field map, provenance, and caveats:
+
+- **Activity logging – call logging page** / **message logging page** sections → "Page
+  content" list → "Add item" → the **Selection Dropdown** field editor (Field Key,
+  Label, Contact dependent, Allow custom value, Show if contact type, Default/Message/
+  Voicemail/Fax setting ID) is the guided-form equivalent of one `additionalFields[]`
+  entry under `page.callLog`/`page.messageLog`.
+- **Admin settings** section → **Account data sources** ("Add account data source") —
+  this looks like the guided form's entry point for exactly the `accountDataKey`/
+  `accountDataProperty` mechanism this skill currently documents as *undocumented in the
+  hosted manifest doc, model off Bullhorn's source instead*. If confirmed live, wiring an
+  account-wide cached picklist through this UI is likely faster and less error-prone than
+  hand-writing the Bullhorn-style JSON from scratch — but verify the field shape actually
+  produces `accountDataKey`/`accountDataProperty` (rather than something else) before
+  treating this as the primary path over the source-modeled approach above.
+
 ## Handoff
 
 Once fields are defined in the manifest, hand off to whichever page-owning skill needs

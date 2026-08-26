@@ -130,6 +130,14 @@ stage — only the auth block matters for this test. Contact matching, call logg
 everything else will still be missing, and that's fine; this step only needs login to
 work.
 
+**This full-JSON paste is specifically for first-time registration**, when nothing else
+exists yet to preserve. For every later skill's manifest changes to this *already-
+registered* connector, re-pasting the whole file isn't the only option and isn't always
+the best one — it risks clobbering another skill's fields with a stale local copy, or
+may not be available if the user only has the guided form open. Point later skills at
+`../_shared/developer-console-guide.md`, which maps each guided-form field back to its
+manifest.json property, so an incremental update can go through the form instead.
+
 ## Step 8: Connect from the App Connect client
 
 Ask the user to open the App Connect client (the RingEX app/extension where connectors

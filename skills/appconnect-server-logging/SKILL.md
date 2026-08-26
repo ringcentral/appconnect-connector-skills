@@ -203,6 +203,20 @@ the interface alone is enough.
   supports it. Don't treat its current state as a "no" answer to the override-field
   question above; treat it as an unimplemented "yes."
 
+## Manual alternative: editing via the Developer Console
+
+See `../_shared/developer-console-guide.md` for the full field map, provenance, and
+caveats. The **Server-side logging** section covers this skill's whole manifest surface:
+
+- Enable server-side logging (checkbox) — the `serverSideLogging` block's presence.
+- Enable admin assigned owner (checkbox) — **naming ambiguity flagged in the shared
+  doc**: its help text doesn't map cleanly 1:1 onto this skill's
+  `useAdminAssignedUserToken`/`enableUserMapping` pair. Don't tell a user this checkbox
+  is definitely `useAdminAssignedUserToken` without checking it against a live console
+  session next to a known manifest first.
+- Enable user mapping (checkbox) → `enableUserMapping`.
+- "Customize the server-side logging settings page" → Page content list → `additionalFields[]`.
+
 ## Standalone runs: files to read first
 
 If this skill runs outside `appconnect-build-connector` (no `PROGRESS.md` to read for

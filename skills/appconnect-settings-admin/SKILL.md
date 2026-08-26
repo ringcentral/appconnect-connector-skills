@@ -65,6 +65,30 @@ This interface is listed under auth in the platform docs but is implemented here
 it's really a settings-admin concern (an admin curating a list) more than a core
 authentication concern.
 
+## Manual alternative: editing via the Developer Console
+
+The guided form covers this skill's manifest surface under two accordions — see
+`../_shared/developer-console-guide.md` for the full field map, provenance, and caveats
+(both were captured empty/entry-point-only in the reference snapshot, so the per-item
+sub-fields below aren't fully documented there yet — confirm live when actually adding
+one):
+
+- **Custom settings** section → "Add Setting Section" — the guided-form path for a
+  `platforms.<name>.settings[]` section (`inputField`/`boolean`/`option`/`warning` items,
+  `visibleToUsers` for admin-only).
+- **Admin settings** section → **Standalone admin settings** ("Add standalone setting")
+  for settings not tied to an account data source, or **Account data sources** ("Add
+  account data source") if the setting instead needs a server-provided option list —
+  note the latter may also be the guided-form path for `accountDataKey`/
+  `accountDataProperty` that `appconnect-custom-fields` uses; see that skill's own
+  Developer Console section rather than duplicating the caveat here.
+
+No console section was identified for `getManagedAuthOptions`' dynamic managed-auth
+field in this reference snapshot (it was captured with an OAuth connector, and dynamic
+managed fields apply to API-key auth) — if this comes up, check whether it appears
+somewhere under **Authentication** once "Static credentials" is selected, and update the
+shared doc once confirmed rather than guessing here.
+
 ## Notes
 
 - Confirm exact manifest field names and interface signatures against
