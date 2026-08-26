@@ -6,13 +6,13 @@ description: >
   steps. Use whenever the user wants to build, scaffold, start, or create a new App
   Connect connector/integration/adapter for a CRM, help desk, or other business tool —
   e.g. "build an App Connect connector for Zendesk", "add a new CRM integration", "help
-  me create a connector for our internal ticketing system", "scaffold a new App Connect
-  adapter". This is the entry point: it interviews the user once, then sequences the
-  setup, auth, local-testing, and per-feature interface skills in the right order,
-  finishing with appconnect-deploy, and tracking progress in PROGRESS.md. Do not use this
-  for tweaking one piece of an existing, already-scaffolded connector (route directly to
-  the relevant feature skill instead — auth, local-testing, contact-matching,
-  custom-fields, call-logging, sms-logging, appointments, settings-admin, or deploy).
+  me create a connector for our internal ticketing system". This is the entry point: it
+  interviews the user once, then sequences the setup, auth, local-testing, and
+  per-feature interface skills in the right order, finishing with appconnect-deploy, and
+  tracking progress in PROGRESS.md. Do not use this for tweaking one piece of an
+  existing, already-scaffolded connector — route directly to the relevant feature skill
+  instead (auth, local-testing, contact-matching, custom-fields, call-logging,
+  sms-logging, appointments, settings-admin, or deploy).
 ---
 
 # App Connect Connector Builder (Orchestrator)
