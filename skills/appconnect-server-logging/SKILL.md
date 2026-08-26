@@ -79,17 +79,50 @@ Add a `serverSideLogging` object under the platform in `manifest.json`:
 | `enableUserMapping` | boolean | `true` → Admin settings shows a user-mapping table (RingEX extension → CRM user) and `getUserList` is required to populate it. |
 | `additionalFields` | array | Fields shown in the Admin settings form when `useAdminAssignedUserToken: false`. Same shape as `page.callLog.additionalFields` (see `appconnect-custom-fields`). Values submitted here arrive at `updateServerLoggingSettings` as `additionalFieldValues`. |
 
+### Determining `useAdminAssignedUserToken`
+
+This isn't purely a preference question — check whether the target CRM's create-call-log
+endpoint (whatever `createCallLog` actually calls: an activity, note, or comment object)
+accepts an explicit owner/author override that's independent of whichever credentials
+authenticated the request:
+
+- **API supports an override field** — e.g. Zendesk's ticket comment `author_id`: per
+  Zendesk's own docs, "the user with the id is shown as the author of the comment... the
+  authenticated user making the API request is the updater." The API separates *who
+  authenticated the call* from *who is credited as the record's author*. When this exists,
+  `useAdminAssignedUserToken: true` is viable — the admin's own OAuth token authenticates
+  every server-side call, and `createCallLog` still sets the override field to the CRM user
+  id resolved via `enableUserMapping`/`getUserList`. Single-admin-token simplicity and
+  correct per-agent attribution aren't mutually exclusive here — don't assume they are.
+- **No override field; ownership is strictly tied to the authenticating credentials** —
+  `useAdminAssignedUserToken: true` then means every record really is admin-owned with no
+  way to reassign it, so an `enableUserMapping` table would collect a mapping the connector
+  has no mechanism to apply. Set `useAdminAssignedUserToken: false` instead, and confirm
+  separately whether the service-account credentials collected via
+  `getServerLoggingSettings` carry the same limitation (some CRMs let an admin-scoped API
+  key specify an author independent of the key's own identity; others don't). If neither
+  path supports it, tell the user per-agent attribution isn't achievable for this CRM
+  rather than wiring up `enableUserMapping` for a setting that can't take effect.
+
 Ask the user directly which combination of `useAdminAssignedUserToken` /
-`enableUserMapping` they want — don't infer it from the auth type already configured in
+`enableUserMapping` they want once you've confirmed which combinations the target API
+actually supports — don't infer it from the auth type already configured in
 `appconnect-auth`. A connector can be per-user OAuth for the interactive extension and
 still use a shared service account for server-side logging, and vice versa.
 
-If `useAdminAssignedUserToken: true`, stop here — nothing else in this skill applies.
-Update `PROGRESS.md` and move on.
+If `useAdminAssignedUserToken: true` and `enableUserMapping` is not needed (the target API
+has no owner/author override, or per-agent attribution isn't wanted), stop here — nothing
+else in this skill applies. Update `PROGRESS.md` and move on. If `useAdminAssignedUserToken:
+true` but the API *does* support an override field and per-agent attribution is wanted,
+continue to `getUserList` below (skip `getServerLoggingSettings`/`updateServerLoggingSettings`
+— no service-account credentials are needed when the admin's own token authenticates every
+call).
 
 ## Interfaces
 
-Skip this section entirely if the toggle-only tier (Step 1) is all that was selected.
+Skip `getServerLoggingSettings`/`updateServerLoggingSettings` if `useAdminAssignedUserToken:
+true` — a service-account credential has nothing to do once the admin's own token is used
+for every call. Skip `getUserList` if `enableUserMapping` isn't set.
 
 **`getServerLoggingSettings({ user })`**
 Called by the framework whenever it needs the stored server-side credentials — e.g.
@@ -159,6 +192,16 @@ the interface alone is enough.
   `getUserList` have real examples. Design the credential-storage shape from the
   `additionalFields` contract above rather than looking for a reference implementation to
   copy.
+- **Zendesk (`appconnect-zendesk-connector`, external code-connector repo):** the ticket
+  comment API's `author_id` field is a real example of the "override field" case in
+  [Determining `useAdminAssignedUserToken`](#determining-useadminassignedusertoken) above
+  — it lets an admin-authenticated request credit a comment to a different user. As of
+  this writing, that connector's `createCallLog.ts` does not yet set `author_id` (its only
+  per-record override is `requester_id`, used to attach the *caller's* contact to a new
+  ticket, not to attribute authorship to the *agent*) — so per-agent attribution via
+  server-side logging is not yet wired up there even though the underlying Zendesk API
+  supports it. Don't treat its current state as a "no" answer to the override-field
+  question above; treat it as an unimplemented "yes."
 
 ## Standalone runs: files to read first
 
