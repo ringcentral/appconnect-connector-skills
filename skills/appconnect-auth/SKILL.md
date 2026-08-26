@@ -272,6 +272,32 @@ Required for every connector:
   Convention: suffix the returned `id` with `-<connectorname>` (e.g. `12345-zendesk`) so
   IDs can't collide across connectors sharing the same core.
 
+**`getOauthInfo` idempotency (subdomain/tenant-scoped connectors):** this function is
+called again on every token refresh, with its own previously-returned output as input —
+not just once at initial login. For any `dynamic`-environment connector, trace explicitly
+what value `getOauthInfo` returns as the hostname/tenant identifier, and confirm every
+URL it builds re-derives the full domain from that returned value rather than assuming
+the incoming `hostname` parameter is already fully-qualified. Test this by deliberately
+forcing a token refresh, not just a fresh login — this bug class passes login testing and
+only fails later, silently, inside an unrelated interface (it has shown up as a
+`findContact` connection error).
+
+As soon as `getOauthInfo` is implemented for a subdomain/tenant-scoped connector, write a
+one-line convention comment at the top of the file stating exactly what shape the
+hostname value takes, e.g.:
+
+```javascript
+// user.hostname is the BARE subdomain — any manifest field using {hostname} must
+// append the full domain in the template string itself (e.g. "{hostname}.zendesk.com")
+```
+
+and record the same fact in `PROGRESS.md`. `{hostname}` has no single guaranteed meaning
+across manifest fields — it's decided once here, but every manifest field that later uses
+it (`authUrl`, `contactPageUrl`, `logPageUrl`, `callPopUrl`), often added by different
+skills at different times, has to independently know the convention. Without this note,
+later skills (contact-matching, call-logging) will re-derive or guess it — and risk
+getting it wrong.
+
 For API-key/basic-auth connectors specifically, the credential still has to be injected
 into every outgoing HTTP request — this is the part that's easy to get subtly wrong.
 `getBasicAuth` builds the encoded credential; every request handler then has to attach

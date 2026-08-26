@@ -37,11 +37,30 @@ lets a user list comma-separated alternate formats using `#`/`*` as digit placeh
 add for this. The connector's job is just to decide whether it needs to use that
 parameter, and if so, implement the search loop.
 
+### Ask before probing
+
+Don't treat exact-vs-fuzzy matching as purely something to discover empirically — ask
+the user directly, before implementation, whether they already know how the target
+CRM's phone search behaves: "Does [CRM]'s contact search match only the exact stored
+format, or does it normalize/fuzzy-match phone numbers?" Many CRMs (Zendesk included) do
+strict literal/exact-match phone search rather than fuzzy matching, and the user or the
+CRM's own docs may already know this — go straight to the exact-match pattern below if
+so. Treat the empirical probe below as confirmation, or as the fallback when the user
+isn't sure, not as the only source of truth.
+
 ### Probe empirically, once auth works
 
 Don't guess exact-vs-fuzzy from the API docs alone — confirm it against the real API,
 right after appconnect-auth produces a working `authHeader`/`getUserInfo`, before
 writing real `findContact` logic.
+
+**This probe requires a live connection to the target CRM** — and often a working local
+dev server — both typically outside this agent's own sandboxed environment (no route to
+the user's local dev server, no valid OAuth token, no access to the CRM's own sandbox).
+If the user opts for the live probe, say upfront that they'll need to run the actual API
+calls themselves (e.g. via `appconnect-local-testing`, or by hitting the endpoint
+directly), and proceed with best-documented behavior — CRM docs, known patterns from
+similar APIs — in the meantime rather than blocking on it.
 
 Drive the probe through the connector's own callbacks rather than ad-hoc curl/UI steps
 where possible — it doubles as an early smoke test of `createContact` and the code isn't
@@ -127,6 +146,27 @@ example of this hybrid: when `overridingFormat` is empty it falls back to a
 `buildContactSearchCondition` in `src/connectors/netsuite/index.ts`) instead of the
 exact-match loop.
 
+## What does this CRM call a contact?
+
+Before implementing `findContact`/`findContactWithName`/`createContact`, ask what
+vocabulary the target CRM itself uses for its contact-equivalent record — don't default
+to borrowed terminology from another connector (e.g. Bullhorn's "candidate" leaking into
+an unrelated connector's variable names). Two questions, not one:
+
+- Does this CRM expose multiple, structurally different contact-like resources behind
+  separate API endpoints (Bullhorn's `candidate` vs. `client`, for example)? If so, this
+  is a structural distinction, not just vocabulary — the code genuinely needs separate
+  logic paths, and those paths should use the CRM's real names since they map to
+  different endpoints/schemas.
+- What does the CRM call its single contact-equivalent record, if there's only one? Use
+  that name for manifest titles/descriptions and `returnMessage`/UI copy only.
+
+Keep internal code identifiers, comments, and variable names generic/abstract
+(`contact`, `matchedRecord`, and so on) regardless of the CRM's own vocabulary — that's
+what keeps generated code consistent and reusable across connectors. Reserve
+CRM-specific naming in code only where the distinction is structural (the Bullhorn
+candidate/client case above), not cosmetic.
+
 ## Interfaces
 
 **`findContact({ user, authHeader, phoneNumber, overridingFormat, isExtension, ... })` — required**
@@ -164,6 +204,37 @@ as a picker. The user's selection comes back to `createCallLog` as
 `additionalSubmission` — that wiring belongs to appconnect-call-logging, but the data
 originates here. See `docs/developers/associating-records.md` in the App Connect repo
 for the full contract.
+
+`contactDependent`/`contactTypeDependent` fields are undocumented in the shipped `.d.ts`
+types — `PageField` is a loose `[key: string]: JsonValue | undefined` interface, so
+these fields type-check but give zero IDE guidance. The hosted docs
+(`developers/manifest-pages/` and `developers/associating-records/`) are the only
+authoritative source. Before implementing any manifest field beyond the basics here,
+delegate a fetch of the relevant hosted-docs page to a subagent and ask it to report back
+only the condensed schema — these pages are large enough to blow the context budget if
+read directly inline.
+
+## Screen-pop / call-pop URL (`contactPageUrl`)
+
+A user who just matched a caller to a CRM record will naturally want to click through to
+it — cover this alongside contact matching rather than leaving it undiscovered. Elicit it
+explicitly:
+
+1. Ask the user to open a contact/record in the CRM's own web UI.
+2. Ask them to copy and paste that URL back.
+3. Inspect the pasted URL and propose a templated version with `{hostname}` (or the
+   connector's actual dynamic-environment token), `{contactId}`, and `{contactType}` (if
+   the CRM has multiple contact types) substituted in as needed.
+4. Show the proposed template back to the user for approval before writing it to the
+   manifest's `contactPageUrl` field — the same propose → confirm → write gate used
+   elsewhere in these skills for high-stakes edits.
+
+When deducing the template, prefer matching the domain-construction convention already
+established in the connector's own `auth` block (if OAuth/`getOauthInfo` is already
+implemented) over re-deriving it independently — see appconnect-auth's `{hostname}`
+convention comment/PROGRESS.md note. Copy-pasting a real URL and inferring the template
+from it is far less error-prone than hand-writing one from memory, and directly avoids
+reproducing the bare-subdomain-vs-fully-qualified-host bug class.
 
 ## Reference patterns
 
